@@ -1,0 +1,41 @@
+import XCTest
+@testable import Blaetterwerk
+
+final class BlaetterwerkTests: XCTestCase {
+
+    func testAdresseWirdNormalisiert() {
+        XCTAssertEqual(KavitaClient.adresse(aus: " kavita.example.org/ ")?.absoluteString, "https://kavita.example.org")
+        XCTAssertEqual(KavitaClient.adresse(aus: "http://192.168.1.10:5000")?.absoluteString, "http://192.168.1.10:5000")
+        XCTAssertNil(KavitaClient.adresse(aus: ""))
+    }
+
+    func testLesemodusStandard() {
+        XCTAssertEqual(LeserModus.bestimme(format: .archiv, reihe: nil, bibliothek: nil, bibliotheksTyp: .manga, bibliotheksName: "Webtoons"), .webtoon)
+        XCTAssertEqual(LeserModus.bestimme(format: .archiv, reihe: nil, bibliothek: nil, bibliotheksTyp: .manga, bibliotheksName: "Mangas"), .rechtsNachLinks)
+        XCTAssertEqual(LeserModus.bestimme(format: .archiv, reihe: nil, bibliothek: nil, bibliotheksTyp: .comic, bibliotheksName: "X"), .linksNachRechts)
+        XCTAssertEqual(LeserModus.bestimme(format: .epub, reihe: .webtoon, bibliothek: nil, bibliotheksTyp: .buch, bibliotheksName: nil), .epub)
+        XCTAssertEqual(LeserModus.bestimme(format: .pdf, reihe: nil, bibliothek: nil, bibliotheksTyp: .buch, bibliotheksName: nil), .pdf)
+        // Reihe schlägt Bibliothek
+        XCTAssertEqual(LeserModus.bestimme(format: .archiv, reihe: .linksNachRechts, bibliothek: .webtoon, bibliotheksTyp: .manga, bibliotheksName: nil), .linksNachRechts)
+    }
+
+    func testDoppelseiten() {
+        let einzeln = SeitenLeser.blaetter(seiten: 3, doppelt: false) { _ in false }
+        XCTAssertEqual(einzeln, [[0], [1], [2]])
+        let doppelt = SeitenLeser.blaetter(seiten: 6, doppelt: true) { _ in false }
+        XCTAssertEqual(doppelt, [[0], [1, 2], [3, 4], [5]])
+        let mitBreiter = SeitenLeser.blaetter(seiten: 5, doppelt: true) { $0 == 2 }
+        XCTAssertEqual(mitBreiter, [[0], [1], [2], [3, 4]])
+        XCTAssertEqual(SeitenLeser.blattIndex(fuer: 4, in: doppelt), 2)
+    }
+
+    func testDekodiertKavitaAntworten() throws {
+        let json = #"[{"id":7,"name":"Test","type":0,"lastScanned":"2026-01-01T00:00:00","folders":[]}]"#
+        let b = try JSONDecoder().decode([Bibliothek].self, from: Data(json.utf8))
+        XCTAssertEqual(b.first?.type, .manga)
+        let info = #"{"volumeId":1,"seriesId":2,"libraryId":3,"libraryType":2,"pages":10,"seriesFormat":3,"pageDimensions":[{"width":800,"height":1200,"pageNumber":0,"fileName":"a.jpg","isWide":false}]}"#
+        let i = try JSONDecoder().decode(KapitelInfo.self, from: Data(info.utf8))
+        XCTAssertEqual(i.seriesFormat, .epub)
+        XCTAssertEqual(i.pageDimensions?.first?.height, 1200)
+    }
+}

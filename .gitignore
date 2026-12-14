@@ -1,0 +1,8 @@
+*.xcodeproj/
+build/
+DerivedData/
+.DS_Store
+*.p8
+*.mobileprovision
+*.p12
+Blaetterwerk/Info.plist

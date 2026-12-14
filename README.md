@@ -1,0 +1,91 @@
+# Blätterwerk
+
+Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.com)-Server. Liest Webtoons, Mangas, Comics, Zeitschriften, PDFs und EPUB-Bücher, mit Lesestand-Abgleich und Offline-Modus.
+
+[English version](README.en.md)
+
+## Funktionen
+
+- **Anmeldung** an einem Kavita-Server mit Benutzer und Passwort oder mit dem persönlichen Auth-Key. Mehrere Konten bzw. Server sind möglich.
+- **Startseite:** Weiterlesen, zuletzt hinzugefügt, Bibliotheken.
+- **Bibliothek:** Cover im Raster, Suche, Sortierung (Name, hinzugefügt, neuestes Kapitel, zuletzt gelesen), Filter (ungelesen, angefangen, gelesen).
+- **Reihe:** Bände, Kapitel und Specials mit Lesestand, als gelesen/ungelesen markieren.
+- **Leser** passend zum Inhalt, pro Bibliothek und pro Reihe umstellbar:
+  - **Webtoon:** endlos von oben nach unten, ohne Ränder und Lücken; die nächsten Bilder werden vorgeladen.
+  - **Manga:** seitenweise von rechts nach links, im Querformat Doppelseiten.
+  - **Comic/Magazin:** seitenweise von links nach rechts, Doppelseiten, Zoom (Pinch oder Doppeltippen).
+  - **PDF:** mit PDFKit, Zoom, Doppelseite im Querformat, Inhaltsverzeichnis (wenn vorhanden).
+  - **EPUB:** Schrift, Größe, Zeilenabstand, Hell/Sepia/Dunkel, Inhaltsverzeichnis.
+  - Die Leisten sind ausgeblendet. Tippen in die Mitte blendet sie ein, Tippen links oder rechts blättert.
+- **Lesestand** wird in beide Richtungen mit Kavita abgeglichen: Die App startet dort, wo das Web aufgehört hat, und umgekehrt.
+- **Offline:** einzelne Kapitel, Bände oder ganze Reihen laden (lange auf ein Kapitel drücken oder das Menü der Reihe nutzen). Der belegte Speicher wird angezeigt, Gelesenes lässt sich automatisch löschen. Offline gelesener Fortschritt wird beim nächsten Netzkontakt nachgetragen.
+- Oberfläche auf Deutsch, Englisch ist vorbereitet. Hell- und Dunkelmodus.
+
+Webtoon-Bibliotheken haben in Kavita keinen eigenen Typ. Bibliotheken mit „Webtoon“ im Namen öffnen deshalb automatisch im vertikalen Leser. Unter *Einstellungen → Leser je Bibliothek* lässt sich das für jede Bibliothek festlegen.
+
+## Einrichtung in der App
+
+1. Server-Adresse eingeben, z. B. `https://kavita.example.org` oder im Heimnetz `http://192.168.1.10:5000`.
+2. Mit Benutzer und Passwort anmelden oder den Auth-Key eintragen (Kavita: *Einstellungen → Auth Keys*).
+3. Das Passwort wird nicht gespeichert. Die App merkt sich nur den Auth-Key, und zwar im iOS-Schlüsselbund.
+
+Die App spricht nur die normale Kavita-API an und ändert am Server nichts außer dem eigenen Lesestand. Welche Bibliotheken ein Konto sieht, regelt Kavita. Getestet gegen **Kavita 0.9.1.4**.
+
+## Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `project.yml` | Projektbeschreibung für [XcodeGen](https://github.com/yonaskolb/XcodeGen); die `.xcodeproj` wird daraus erzeugt und liegt nicht im Repo |
+| `Blaetterwerk/Kavita/` | API-Client und Datenmodelle |
+| `Blaetterwerk/Konto/` | Konten, Schlüsselbund |
+| `Blaetterwerk/Ansichten/` | Startseite, Bibliothek, Reihe, Suche, Offline, Einstellungen |
+| `Blaetterwerk/Leser/` | Webtoon-, Seiten-, PDF- und EPUB-Leser |
+| `Blaetterwerk/Offline/` | Downloads und Lesestand-Warteschlange |
+| `werkzeuge/app-symbol.py` | erzeugt das App-Symbol |
+
+Mindestversion: iOS 17. Bundle-ID: `de.drdothouse.Blaetterwerk`.
+
+## Bauen über GitHub Actions
+
+Gebaut wird auf einem macOS-Runner, ein eigener Mac ist nicht nötig (Workflow `.github/workflows/ios.yml`):
+
+- **Jeder Push auf `main` und jeder Pull Request:** Projekt erzeugen, bauen und Unit-Tests im Simulator ausführen.
+- **Tag `v*` (z. B. `v0.2.0`) oder manueller Start** (*Actions → iOS → Run workflow*): zusätzlich archivieren und zu TestFlight hochladen. Die Versionsnummer kommt aus dem Tag, die Build-Nummer ist die Laufnummer des Workflows.
+
+Lokal auf einem Mac: `brew install xcodegen && xcodegen generate`, dann `Blaetterwerk.xcodeproj` öffnen.
+
+## TestFlight einrichten (einmalig)
+
+1. **App anlegen:** App Store Connect → *Apps* → **+** → *Neue App*, Plattform iOS, Bundle-ID `de.drdothouse.Blaetterwerk`. Ist die Bundle-ID noch nicht auswählbar, vorher unter developer.apple.com → *Certificates, IDs & Profiles → Identifiers* anlegen (keine besonderen Capabilities nötig). Ist der Name vergeben, einen Zusatz wählen, z. B. „Blätterwerk für Kavita“.
+2. **API-Schlüssel:** App Store Connect → *Benutzer und Zugriff → Integrationen → App Store Connect API* → Schlüssel mit Rolle **Admin** erzeugen. Die Rolle Admin ist nötig, weil Apple beim Export in der Cloud signiert. Die `.p8`-Datei lässt sich nur einmal herunterladen.
+3. **GitHub-Secrets** im Repo unter *Settings → Secrets and variables → Actions* anlegen:
+
+| Secret | Inhalt | Wo zu finden |
+|---|---|---|
+| `APPLE_TEAM_ID` | Team-ID (10 Zeichen) | developer.apple.com → *Membership* |
+| `ASC_KEY_ID` | Schlüssel-ID | App Store Connect → Integrationen, Spalte „Schlüssel-ID“ |
+| `ASC_ISSUER_ID` | Issuer-ID (UUID) | App Store Connect → Integrationen, oberhalb der Liste |
+| `ASC_KEY_P8` | gesamter Inhalt der `.p8`-Datei, inklusive BEGIN- und END-Zeile | heruntergeladene Datei `AuthKey_XXXX.p8` |
+
+4. Tag setzen (`git tag v0.1.0 && git push --tags`) oder den Workflow manuell starten.
+5. In App Store Connect unter *TestFlight* interne Tester bzw. eine Gruppe hinzufügen. Nach der Verarbeitung (5–30 Min.) kommt der Build in der TestFlight-App an.
+
+Es landen keine Zertifikate oder Profile im Repo. Archiviert wird unsigniert, signiert wird beim Export über den API-Schlüssel.
+
+## Probleme und Lösungen
+
+| Problem | Lösung |
+|---|---|
+| „Benutzername oder Passwort falsch“, obwohl es im Web klappt | Adresse prüfen (mit `http://` oder `https://`, Port). Hinter einem Reverse-Proxy die Adresse ohne `/api` angeben. |
+| Im Heimnetz keine Verbindung | Beim ersten Start fragt iOS nach dem Zugriff auf das lokale Netzwerk. Falls abgelehnt: *Einstellungen → Datenschutz → Lokales Netzwerk → Blätterwerk* einschalten. |
+| Cover oder Seiten laden nicht, Listen schon | Der Auth-Key wurde in Kavita erneuert oder gelöscht: in der App abmelden und neu anmelden. |
+| EPUB-Bilder fehlen hinter dem Reverse-Proxy | Die App biegt Buch-Links auf die eingegebene Adresse um. Wenn das nicht reicht, prüfen, ob der Proxy `/api/book/…` durchlässt. |
+| Webtoon öffnet im Seiten-Leser | *Einstellungen → Leser je Bibliothek* auf „Webtoon“ stellen oder in der Reihe über das Menü (⋯) umstellen. |
+| TestFlight-Lauf: „Secret … fehlt“ | Secrets wie oben anlegen; die Namen müssen genau stimmen. |
+| TestFlight-Lauf: Fehler beim Export „No profiles / Cloud signing“ | Der API-Schlüssel braucht die Rolle Admin, und die App muss in App Store Connect angelegt sein. |
+| TestFlight-Lauf: „bundle version must be higher“ | Workflow erneut starten; die Build-Nummer steigt mit jeder Ausführung. |
+| Downloads brechen ab, wenn die App im Hintergrund ist | Geladen wird nur, solange die App offen ist. Die App öffnen, dann geht der Download weiter, oder ihn neu starten. |
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE). Kavita selbst steht unter GPL-3.0. Diese App nutzt nur dessen öffentliche API.
