@@ -98,11 +98,11 @@ struct KavitaClient: Sendable {
     }
 
     func hole<T: Decodable>(_ typ: T.Type, _ pfad: String, _ parameter: [String: Any] = [:]) async throws -> T {
-        try Self.dekodierer.decode(T.self, from: daten(anfrage(pfad, parameter)))
+        try await Self.dekodierer.decode(T.self, from: daten(anfrage(pfad, parameter)))
     }
 
     func sende<T: Decodable, K: Encodable>(_ typ: T.Type, _ pfad: String, _ parameter: [String: Any] = [:], _ koerper: K) async throws -> T {
-        try Self.dekodierer.decode(T.self, from: daten(anfrage(pfad, parameter, methode: "POST", koerper: JSONEncoder().encode(koerper))))
+        try await Self.dekodierer.decode(T.self, from: daten(anfrage(pfad, parameter, methode: "POST", koerper: JSONEncoder().encode(koerper))))
     }
 
     func sende<K: Encodable>(_ pfad: String, _ koerper: K) async throws {

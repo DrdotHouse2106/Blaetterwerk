@@ -103,7 +103,11 @@ struct EPUBLeser: View {
         }
         .task {
             seite = z.startSeite
-            inhalt = Downloads.shared.lokalerInhalt(z.kapitel) ?? ((try? await z.client?.buchInhalt(z.kapitel)) ?? [])
+            if let lokal = Downloads.shared.lokalerInhalt(z.kapitel) {
+                inhalt = lokal
+            } else {
+                inhalt = (try? await z.client?.buchInhalt(z.kapitel)) ?? []
+            }
             await lade()
         }
         .onChange(of: z.sprung) { _, ziel in

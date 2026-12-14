@@ -22,7 +22,7 @@ final class BildLader: @unchecked Sendable {
         if let b = cache.object(forKey: k as NSString) { return b }
         let aufgabe: Task<UIImage?, Never> = sperre.withLock {
             if let t = laufend[k] { return t }
-            let neu = Task.detached(priority: .userInitiated) { [weak self] in
+            let neu = Task.detached(priority: .userInitiated) { [weak self] () -> UIImage? in
                 guard let self else { return nil }
                 let daten: Data?
                 if url.isFileURL {
