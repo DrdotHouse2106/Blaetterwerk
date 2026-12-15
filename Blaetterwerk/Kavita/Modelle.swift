@@ -53,6 +53,13 @@ struct Kapitel: Codable, Identifiable, Hashable {
     var isSpecial: Bool?
     var volumeId: Int?
     var format: MangaFormat?
+    var files: [Datei]?
+
+    struct Datei: Codable, Hashable { var filePath: String? }
+    /// Dateiname ohne Endung (erste Datei), z. B. „… Vol. 03“.
+    var dateiName: String? {
+        files?.first?.filePath.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent }
+    }
 
     var gelesen: Bool { (pages ?? 0) > 0 && (pagesRead ?? 0) >= (pages ?? 0) }
     var anzeigeName: String {
@@ -202,6 +209,24 @@ extension Kapitel {
     }
 
     /// Neueste Ausgabe zuerst; ohne Schlüssel nach Titel ans Ende.
+    /// Anzeigenamen einer Liste. Sind Titel doppelt (bei EPUBs oft nur der Reihenname aus den Metadaten),
+    /// zählt Range oder Dateiname.
+    static func namen(_ liste: [Kapitel]) -> [Int: String] {
+        let doppelt = Set(Dictionary(grouping: liste, by: \.anzeigeName).filter { $0.value.count > 1 }.keys)
+        return Dictionary(liste.map { k -> (Int, String) in
+            guard doppelt.contains(k.anzeigeName) else { return (k.id, k.anzeigeName) }
+            if let r = k.range, !r.isEmpty, r != k.anzeigeName { return (k.id, r) }
+            return (k.id, k.dateiName ?? k.anzeigeName)
+        }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Ausgaben (Datum/Nr. im Titel) neueste zuerst, sonst natürlich nach Namen („Vol. 2“ vor „Vol. 10“).
+    static func sortiert(_ liste: [Kapitel]) -> [Kapitel] {
+        if liste.contains(where: { $0.ausgabenSchluessel != nil }) { return ausgabenSortiert(liste) }
+        let n = namen(liste)
+        return liste.sorted { (n[$0.id] ?? "").localizedStandardCompare(n[$1.id] ?? "") == .orderedAscending }
+    }
+
     static func ausgabenSortiert(_ liste: [Kapitel]) -> [Kapitel] {
         liste.sorted { a, b in
             switch (a.ausgabenSchluessel, b.ausgabenSchluessel) {

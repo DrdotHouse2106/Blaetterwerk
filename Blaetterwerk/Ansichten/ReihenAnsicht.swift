@@ -11,7 +11,7 @@ struct ReihenAnsicht: View {
 
     private var alleKapitel: [Kapitel] {
         guard let d = detail else { return [] }
-        let specials = nurAusgaben ? Kapitel.ausgabenSortiert(d.specials ?? []) : (d.specials ?? [])
+        let specials = nurAusgaben ? Kapitel.sortiert(d.specials ?? []) : (d.specials ?? [])
         return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + (d.chapters ?? []) + specials
     }
 
@@ -70,14 +70,17 @@ struct ReihenAnsicht: View {
                     }
                 }
                 if let s = d.specials, !s.isEmpty {
+                    let namen = Kapitel.namen(s)
                     if nurAusgaben {
-                        // Reihen nur aus Einzelheften (Zeitungen, Zeitschriften): neueste Ausgabe oben
-                        Section("Ausgaben") {
-                            ForEach(Kapitel.ausgabenSortiert(s)) { KapitelZeile(kapitel: $0, titel: $0.anzeigeName, reihe: reihe) }
+                        // Nur Einzeldateien: Zeitungen/Zeitschriften (Datum oder Nr. im Titel) neueste oben,
+                        // sonst z. B. Light Novels als Bände in natürlicher Reihenfolge
+                        let ausgaben = s.contains { $0.ausgabenSchluessel != nil }
+                        Section(ausgaben ? "Ausgaben" : "Bände") {
+                            ForEach(Kapitel.sortiert(s)) { KapitelZeile(kapitel: $0, titel: namen[$0.id] ?? $0.anzeigeName, reihe: reihe) }
                         }
                     } else {
                         Section("Specials") {
-                            ForEach(s) { KapitelZeile(kapitel: $0, titel: $0.anzeigeName, reihe: reihe) }
+                            ForEach(s) { KapitelZeile(kapitel: $0, titel: namen[$0.id] ?? $0.anzeigeName, reihe: reihe) }
                         }
                     }
                 }

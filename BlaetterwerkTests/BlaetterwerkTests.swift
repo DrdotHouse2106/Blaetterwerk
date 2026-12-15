@@ -53,4 +53,14 @@ final class BlaetterwerkTests: XCTestCase {
         }
         XCTAssertEqual(Kapitel.ausgabenSortiert(k).map(\.title), ["A 15.12.2026", "A 01.12.2026", "A 30.11.2026", "Sonderheft"])
     }
+
+    func testDoppelteTitelUndBaende() {
+        // Alle Titel gleich (EPUB-Metadaten), unterscheidbar nur über die Datei
+        let k = [10, 2, 1].map { n in
+            Kapitel(id: n, titleName: "Reihe", isSpecial: true, files: [.init(filePath: "/x/Reihe Vol. \(n).epub")])
+        }
+        let namen = Kapitel.namen(k)
+        XCTAssertEqual(namen[2], "Reihe Vol. 2")
+        XCTAssertEqual(Kapitel.sortiert(k).map(\.id), [1, 2, 10])
+    }
 }
