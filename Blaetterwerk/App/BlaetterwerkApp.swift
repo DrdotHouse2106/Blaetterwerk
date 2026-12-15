@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct BlaetterwerkApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var zustand = AppZustand()
     @Environment(\.scenePhase) private var phase
 
@@ -39,6 +40,13 @@ struct Hauptansicht: View {
                 .id(zustand.aktiv?.id)
             }
         }
+        .onChange(of: Mitteilungen.shared.offenesKapitel) { _, kapitel in
+            // Angetippte Mitteilung: Ausgabe direkt öffnen
+            guard let kapitel, zustand.client != nil else { return }
+            Mitteilungen.shared.offenesKapitel = nil
+            zustand.leseAuftrag = LeseAuftrag(kapitel: kapitel, reihe: nil)
+        }
+        .onChange(of: zustand.aktiv?.id) { _, _ in Task { await Mitteilungen.shared.anmelden() } }
         .fullScreenCover(item: $z.leseAuftrag) { auftrag in
             LeserAnsicht(auftrag: auftrag, client: zustand.client)
                 .environment(zustand)

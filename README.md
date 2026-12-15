@@ -20,6 +20,7 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
   - Die Leisten sind ausgeblendet. Tippen in die Mitte blendet sie ein, Tippen links oder rechts blättert.
 - **Lesestand** wird in beide Richtungen mit Kavita abgeglichen: Die App startet dort, wo das Web aufgehört hat, und umgekehrt.
 - **Offline:** einzelne Kapitel, Bände oder ganze Reihen laden (lange auf ein Kapitel drücken oder das Menü der Reihe nutzen). Der belegte Speicher wird angezeigt, Gelesenes lässt sich automatisch löschen. Offline gelesener Fortschritt wird beim nächsten Netzkontakt nachgetragen.
+- **Mitteilungen bei neuen Ausgaben:** Abonniert wird im [Lesefinder](https://github.com/DrdotHouse2106/Lesefinder) (privat). Erscheint eine neue Ausgabe einer abonnierten Reihe in Kavita, kommt eine Mitteilung von Blätterwerk, und Antippen öffnet die Ausgabe. Einrichten unter *Einstellungen → Mitteilungen*: Lesefinder-Adresse eintragen (z. B. `http://server:8787`) und „Neue Ausgaben melden“ einschalten. Beim Einschalten muss der Lesefinder erreichbar sein, z. B. im Heimnetz. Die Serverseite steht im README von Lesefinder.
 - Oberfläche auf Deutsch, Englisch ist vorbereitet. Hell- und Dunkelmodus.
 
 Webtoon-Bibliotheken haben in Kavita keinen eigenen Typ. Bibliotheken mit „Webtoon“ im Namen öffnen deshalb automatisch im vertikalen Leser. Unter *Einstellungen → Leser je Bibliothek* lässt sich das für jede Bibliothek festlegen.
@@ -81,6 +82,7 @@ Es landen keine Zertifikate oder Profile im Repo. Archiviert wird unsigniert, si
 | Im Heimnetz keine Verbindung | Beim ersten Start fragt iOS nach dem Zugriff auf das lokale Netzwerk. Falls abgelehnt: *Einstellungen → Datenschutz → Lokales Netzwerk → Blätterwerk* einschalten. |
 | Cover oder Seiten laden nicht, Listen schon | Der Auth-Key wurde in Kavita erneuert oder gelöscht: in der App abmelden und neu anmelden. |
 | EPUB-Bilder fehlen hinter dem Reverse-Proxy | Die App biegt Buch-Links auf die eingegebene Adresse um. Wenn das nicht reicht, prüfen, ob der Proxy `/api/book/…` durchlässt. |
+| Keine Mitteilungen | In iOS *Einstellungen → Mitteilungen → Blätterwerk* erlauben. In der App unter *Einstellungen → Mitteilungen* muss „Angemeldet als …“ stehen, sonst im Heimnetz aus- und wieder einschalten. Im Lesefinder-Protokoll nach `[BLAETTERWERK]` suchen. |
 | Webtoon öffnet im Seiten-Leser | *Einstellungen → Leser je Bibliothek* auf „Webtoon“ stellen oder in der Reihe über das Menü (⋯) umstellen. |
 | TestFlight-Lauf: „Secret … fehlt“ | Secrets wie oben anlegen; die Namen müssen genau stimmen. |
 | TestFlight-Lauf: Fehler beim Export „No profiles / Cloud signing“ | Der API-Schlüssel braucht die Rolle Admin, und die App muss in App Store Connect angelegt sein. |

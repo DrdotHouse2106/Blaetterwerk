@@ -40,6 +40,8 @@ struct EinstellungsAnsicht: View {
             }
             .id(stand)
 
+            MitteilungsAbschnitt()
+
             Section("Über") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–")
@@ -48,6 +50,26 @@ struct EinstellungsAnsicht: View {
         .navigationTitle("Einstellungen")
         .sheet(isPresented: $neuesKonto) {
             NavigationStack { AnmeldeAnsicht(alsBlatt: true) }
+        }
+    }
+}
+
+private struct MitteilungsAbschnitt: View {
+    @Bindable private var m = Mitteilungen.shared
+
+    var body: some View {
+        Section {
+            TextField("http://server:8787", text: $m.adresse)
+                .keyboardType(.URL).textContentType(.URL)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            Toggle("Neue Ausgaben melden", isOn: Binding(get: { m.aktiv }, set: { neu in Task { await m.setzeAktiv(neu) } }))
+            if !m.status.isEmpty {
+                Text(m.status).font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Mitteilungen")
+        } footer: {
+            Text("Abonniert wird im Lesefinder. Erscheint dort eine neue Ausgabe einer abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Lesefinder erreichbar sein, z. B. im Heimnetz.")
         }
     }
 }

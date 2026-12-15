@@ -72,7 +72,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" -quiet
           # Vorläufig ad-hoc signieren; beim Export signiert Apple (Cloud-Signierung)
-          codesign --force --sign - build/Blaetterwerk.xcarchive/Products/Applications/Blaetterwerk.app
+          codesign --force --sign - --entitlements Blaetterwerk/Blaetterwerk.entitlements \
+            build/Blaetterwerk.xcarchive/Products/Applications/Blaetterwerk.app
       - name: Exportieren und zu TestFlight hochladen
         run: |
           cat > build/ExportOptions.plist <<PLIST
