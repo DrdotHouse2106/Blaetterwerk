@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import Observation
 
 /// Ein Kavita-Zugang. Mehrere sind möglich; der Schlüssel liegt im Schlüsselbund, nicht hier.
@@ -16,6 +17,22 @@ final class AppZustand {
     private(set) var client: KavitaClient?
     /// Zuletzt geladene Bibliotheken (für Lesemodus-Standard und Einstellungen).
     var bibliotheken: [Bibliothek] = []
+    /// Private Bibliotheken: erscheinen nur im gesperrten Bereich „Privat“.
+    var privat = Set(UserDefaults.standard.array(forKey: "privat") as? [Int] ?? []) {
+        didSet { ablage.set(Array(privat), forKey: "privat") }
+    }
+    /// Bereich „Privat“ entsperrt; sperrt sich, sobald die App in den Hintergrund geht.
+    var privatOffen = false
+    func istPrivat(_ bibliothek: Int?) -> Bool { privat.contains(bibliothek ?? -1) }
+
+    /// Mit Face ID, Touch ID oder Gerätecode entsperren.
+    func privatEntsperren() async throws {
+        let k = LAContext()
+        var fehler: NSError?
+        guard k.canEvaluatePolicy(.deviceOwnerAuthentication, error: &fehler) else { throw fehler ?? CancellationError() }
+        privatOffen = try await k.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "Privaten Bereich öffnen"))
+    }
+
     /// Geöffneter Leser (Vollbild).
     var leseAuftrag: LeseAuftrag?
 

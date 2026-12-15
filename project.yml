@@ -39,6 +39,7 @@ targets:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true
         CFBundleLocalizations: [de, en]
+        NSFaceIDUsageDescription: Face ID öffnet den privaten Bereich.
   BlaetterwerkTests:
     type: bundle.unit-test
     platform: iOS

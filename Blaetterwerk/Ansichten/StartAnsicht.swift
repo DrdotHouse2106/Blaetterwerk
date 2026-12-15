@@ -1,22 +1,17 @@
 import SwiftUI
 
-/// Welche Bibliotheken auf der Startseite erscheinen (Standard: alle).
-enum Startseite {
-    static func zeigt(_ id: Int) -> Bool { !UserDefaults.standard.bool(forKey: "start.aus.\(id)") }
-    static func setze(_ id: Int, _ an: Bool) { UserDefaults.standard.set(!an, forKey: "start.aus.\(id)") }
-}
-
+/// Startseite; mit `privat` die des gesperrten Bereichs (nur private Bibliotheken).
 struct StartAnsicht: View {
     @Environment(AppZustand.self) private var zustand
+    var privat = false
     @State private var weiter: [Reihe] = []
     @State private var neu: [Reihe] = []
     @State private var zufall: [Reihe] = []
     @State private var jeBibliothek: [Int: [Reihe]] = [:]
     @State private var fehler: String?
-    @State private var geladen = false
 
-    private var sichtbar: [Bibliothek] { zustand.bibliotheken.filter { Startseite.zeigt($0.id) } }
-    private func gefiltert(_ r: [Reihe]) -> [Reihe] { r.filter { Startseite.zeigt($0.libraryId ?? -1) } }
+    private var sichtbar: [Bibliothek] { zustand.bibliotheken.filter { zustand.istPrivat($0.id) == privat } }
+    private func gefiltert(_ r: [Reihe]) -> [Reihe] { r.filter { zustand.istPrivat($0.libraryId) == privat } }
 
     var body: some View {
         ScrollView {
@@ -30,7 +25,7 @@ struct StartAnsicht: View {
                         Button("Erneut versuchen") { Task { await laden() } }
                     }
                 }
-                if !weiter.isEmpty { Leiste(titel: Text("Weiterlesen"), reihen: weiter, breite: 150) }
+                if !gefiltert(weiter).isEmpty { Leiste(titel: Text("Weiterlesen"), reihen: gefiltert(weiter), breite: 150) }
                 if !gefiltert(neu).isEmpty { Leiste(titel: Text("Zuletzt hinzugefügt"), reihen: gefiltert(neu)) }
                 if !zufall.isEmpty {
                     Leiste(titel: Text("Zufallsfunde"), reihen: zufall) {
@@ -48,18 +43,24 @@ struct StartAnsicht: View {
             }
             .padding(.vertical)
         }
-        .navigationTitle("Blätterwerk")
+        .overlay {
+            if privat && sichtbar.isEmpty {
+                ContentUnavailableView("Keine privaten Bibliotheken", systemImage: "lock",
+                                       description: Text("Oben rechts Bibliotheken als privat markieren."))
+            }
+        }
+        .navigationTitle(privat ? "Privat" : "Blätterwerk")
         .navigationDestination(for: Bibliothek.self) { BibliotheksAnsicht(bibliothek: $0) }
         .navigationDestination(for: Reihe.self) { ReihenAnsicht(reihe: $0) }
         .refreshable { await laden() }
-        .task { if !geladen { await laden() } }
+        .task(id: zustand.privat) { await laden() }
     }
 
     @ViewBuilder private var bibliotheksListe: some View {
-        if !zustand.bibliotheken.isEmpty {
+        if !sichtbar.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Bibliotheken").font(.title2.bold()).padding(.horizontal).padding(.bottom, 8)
-                ForEach(zustand.bibliotheken) { b in
+                ForEach(sichtbar) { b in
                     NavigationLink(value: b) {
                         HStack {
                             Image(systemName: symbol(b.type)).frame(width: 28).foregroundStyle(.tint)
@@ -85,7 +86,6 @@ struct StartAnsicht: View {
             weiter = (try? await w) ?? []
             neu = (try? await n) ?? []
             fehler = nil
-            geladen = true
         } catch {
             fehler = error.localizedDescription
             return

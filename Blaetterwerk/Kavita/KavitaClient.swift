@@ -116,7 +116,7 @@ struct KavitaClient: Sendable {
     }
 
     func weiterlesen() async throws -> [Reihe] {
-        let d = try await daten(anfrage("api/Series/on-deck", ["PageNumber": 1, "PageSize": 30], methode: "POST"))
+        let d = try await daten(anfrage("api/Series/on-deck", ["PageNumber": 1, "PageSize": 60], methode: "POST"))
         return try Self.dekodierer.decode([Reihe].self, from: d)
     }
 

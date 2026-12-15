@@ -30,7 +30,7 @@ struct SuchAnsicht: View {
             guard text.count >= 2 else { treffer = []; return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            treffer = (try? await zustand.client?.suche(text)) ?? []
+            treffer = ((try? await zustand.client?.suche(text)) ?? []).filter { !zustand.istPrivat($0.libraryId) }
         }
     }
 }

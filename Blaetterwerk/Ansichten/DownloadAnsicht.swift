@@ -3,10 +3,11 @@ import SwiftUI
 struct DownloadAnsicht: View {
     @Environment(AppZustand.self) private var zustand
     @Environment(Downloads.self) private var downloads
+    var privat = false
 
     var body: some View {
         @Bindable var d = downloads
-        let gruppen = Dictionary(grouping: downloads.liste, by: \.reiheName).sorted { $0.key < $1.key }
+        let gruppen = Dictionary(grouping: downloads.liste.filter { zustand.istPrivat($0.info?.libraryId) == privat }, by: \.reiheName).sorted { $0.key < $1.key }
         List {
             Section {
                 LabeledContent("Belegt", value: ByteCountFormatter.string(fromByteCount: downloads.gesamtBytes, countStyle: .file))

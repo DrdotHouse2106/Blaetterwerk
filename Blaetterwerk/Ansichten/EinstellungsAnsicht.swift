@@ -4,6 +4,7 @@ struct EinstellungsAnsicht: View {
     @Environment(AppZustand.self) private var zustand
     @State private var neuesKonto = false
     @State private var stand = 0
+    @State private var privatFehler: String?
 
     var body: some View {
         Form {
@@ -26,7 +27,7 @@ struct EinstellungsAnsicht: View {
             }
 
             Section {
-                ForEach(zustand.bibliotheken) { b in
+                ForEach(zustand.bibliotheken.filter { !zustand.istPrivat($0.id) }) { b in
                     Picker(b.name ?? "?", selection: Binding(
                         get: { LeserVorgaben.bibliothek(b.id) ?? LeserModus.standard(bibliotheksTyp: b.type, bibliotheksName: b.name) },
                         set: { LeserVorgaben.setzeBibliothek(b.id, $0); stand += 1 })) {
@@ -41,16 +42,14 @@ struct EinstellungsAnsicht: View {
             .id(stand)
 
             Section {
-                ForEach(zustand.bibliotheken) { b in
-                    Toggle(b.name ?? "?", isOn: Binding(get: { Startseite.zeigt(b.id) },
-                                                         set: { Startseite.setze(b.id, $0); stand += 1 }))
+                Button("Privaten Bereich öffnen", systemImage: "lock") {
+                    Task {
+                        do { try await zustand.privatEntsperren() } catch { privatFehler = error.localizedDescription }
+                    }
                 }
-            } header: {
-                Text("Startseite")
             } footer: {
-                Text("Ausgeblendete Bibliotheken erscheinen nicht in den Leisten und Zufallsfunden der Startseite. Nach dem Ändern die Startseite herunterziehen.")
+                Text(privatFehler ?? "Mit Face ID oder Gerätecode. Erscheint als eigener Tab und sperrt sich, sobald die App in den Hintergrund geht.")
             }
-            .id(stand)
 
             MitteilungsAbschnitt()
 

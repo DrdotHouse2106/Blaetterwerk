@@ -12,6 +12,7 @@ struct BlaetterwerkApp: App {
                 .environment(zustand)
                 .environment(Downloads.shared)
                 .onChange(of: phase) { _, neu in
+                    if neu == .background { zustand.privatOffen = false }
                     if neu == .active { Task { await Lesestandspeicher.shared.nachtragen() } }
                 }
         }
@@ -20,6 +21,8 @@ struct BlaetterwerkApp: App {
 
 struct Hauptansicht: View {
     @Environment(AppZustand.self) private var zustand
+    @Environment(\.scenePhase) private var phase
+    @State private var tab = 0
 
     var body: some View {
         @Bindable var z = zustand
@@ -27,16 +30,23 @@ struct Hauptansicht: View {
             if zustand.client == nil {
                 NavigationStack { AnmeldeAnsicht() }
             } else {
-                TabView {
+                TabView(selection: $tab) {
                     NavigationStack { StartAnsicht() }
-                        .tabItem { Label("Start", systemImage: "books.vertical") }
+                        .tabItem { Label("Start", systemImage: "books.vertical") }.tag(0)
                     NavigationStack { SuchAnsicht() }
-                        .tabItem { Label("Suche", systemImage: "magnifyingglass") }
+                        .tabItem { Label("Suche", systemImage: "magnifyingglass") }.tag(1)
                     NavigationStack { DownloadAnsicht() }
-                        .tabItem { Label("Offline", systemImage: "arrow.down.circle") }
+                        .tabItem { Label("Offline", systemImage: "arrow.down.circle") }.tag(2)
                     NavigationStack { EinstellungsAnsicht() }
-                        .tabItem { Label("Einstellungen", systemImage: "gearshape") }
+                        .tabItem { Label("Einstellungen", systemImage: "gearshape") }.tag(3)
+                    if zustand.privatOffen {
+                        NavigationStack { PrivatAnsicht() }
+                            .tabItem { Label("Privat", systemImage: "lock.open") }.tag(4)
+                    }
                 }
+                // Im App-Umschalter nichts Privates zeigen
+                .overlay { if zustand.privatOffen && phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
+                .onChange(of: zustand.privatOffen) { _, offen in tab = offen ? 4 : (tab == 4 ? 0 : tab) }
                 .id(zustand.aktiv?.id)
             }
         }

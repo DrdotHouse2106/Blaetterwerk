@@ -162,16 +162,6 @@
         }
       }
     },
-    "Ausgeblendete Bibliotheken erscheinen nicht in den Leisten und Zufallsfunden der Startseite. Nach dem Ändern die Startseite herunterziehen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hidden libraries don't appear in the rows and random picks on the home screen. Pull down on the home screen after changing this."
-          }
-        }
-      }
-    },
     "Automatisch": {
       "localizations": {
         "en": {
@@ -228,6 +218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Libraries"
+          }
+        }
+      }
+    },
+    "Bibliotheken zuordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign libraries"
           }
         }
       }
@@ -432,6 +432,16 @@
         }
       }
     },
+    "Keine privaten Bibliotheken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No private libraries"
+          }
+        }
+      }
+    },
     "Konten": {
       "localizations": {
         "en": {
@@ -512,6 +522,16 @@
         }
       }
     },
+    "Mit Face ID oder Gerätecode. Erscheint als eigener Tab und sperrt sich, sobald die App in den Hintergrund geht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Face ID or device passcode. Appears as its own tab and locks as soon as the app goes to the background."
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "en": {
@@ -572,6 +592,16 @@
         }
       }
     },
+    "Oben rechts Bibliotheken als privat markieren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark libraries as private in the top right menu."
+          }
+        }
+      }
+    },
     "Offline": {
       "localizations": {
         "en": {
@@ -618,6 +648,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Password"
+          }
+        }
+      }
+    },
+    "Privat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private"
+          }
+        }
+      }
+    },
+    "Private Bibliotheken erscheinen nicht auf der Startseite, unter „Weiterlesen“, in der Suche und in der Offline-Liste, sondern nur hier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private libraries don't appear on the home screen, under “Continue reading”, in search or in the offline list – only here."
+          }
+        }
+      }
+    },
+    "Privaten Bereich öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open private area"
           }
         }
       }
@@ -722,17 +782,17 @@
         }
       }
     },
-    "Start": {
+    "Sperren": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Home"
+            "value": "Lock"
           }
         }
       }
     },
-    "Startseite": {
+    "Start": {
       "localizations": {
         "en": {
           "stringUnit": {
