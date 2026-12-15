@@ -162,6 +162,16 @@
         }
       }
     },
+    "Ausgeblendete Bibliotheken erscheinen nicht in den Leisten und Zufallsfunden der Startseite. Nach dem Ändern die Startseite herunterziehen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden libraries don't appear in the rows and random picks on the home screen. Pull down on the home screen after changing this."
+          }
+        }
+      }
+    },
     "Automatisch": {
       "localizations": {
         "en": {
@@ -512,6 +522,16 @@
         }
       }
     },
+    "Neu mischen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shuffle"
+          }
+        }
+      }
+    },
     "Neuestes Kapitel": {
       "localizations": {
         "en": {
@@ -712,6 +732,16 @@
         }
       }
     },
+    "Startseite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
     "Stift": {
       "localizations": {
         "en": {
@@ -788,6 +818,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "As in book"
+          }
+        }
+      }
+    },
+    "Zufallsfunde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random picks"
           }
         }
       }

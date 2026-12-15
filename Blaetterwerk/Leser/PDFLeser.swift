@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import PDFKit
 
@@ -16,8 +17,9 @@ struct PDFLeser: View {
                 if let dokument {
                     PDFAnsicht(dokument: dokument, quer: g.size.width > g.size.height,
                                rtl: LeserVorgaben.reihe(z.info?.seriesId ?? -1) == .rechtsNachLinks,
-                               start: z.startSeite, ziel: $ziel, notizen: notizen, schreibmodus: notizen?.aktiv ?? false) { seite in
-                        z.seiteGezeigt(seite, amEnde: seite >= dokument.pageCount - 1)
+                               start: z.startSeite, ziel: $ziel, notizen: notizen, schreibmodus: notizen?.aktiv ?? false) { seite, doppelt in
+                        // Bei Doppelseiten meldet PDFKit die linke Seite; die rechte zählt mit.
+                        z.seiteGezeigt(seite, amEnde: seite + (doppelt ? 1 : 0) >= dokument.pageCount - 1)
                     } tippen: {
                         z.leistenSichtbar.toggle()
                     }
@@ -84,18 +86,52 @@ struct PDFLeser: View {
             return
         }
         guard let c = z.client else { fehler = String(localized: "Kein Server verbunden."); return }
+        let ziel = PDFZwischenspeicher.datei(server: c.basis.absoluteString, kapitel: z.kapitel)
+        if let d = PDFDocument(url: ziel) {
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: ziel.path)
+            dokument = d
+            return
+        }
         do {
             let (tmp, antwort) = try await KavitaClient.sitzung.download(from: c.pdfURL(kapitel: z.kapitel))
             guard let h = antwort as? HTTPURLResponse, (200..<300).contains(h.statusCode) else {
                 throw KavitaFehler.http((antwort as? HTTPURLResponse)?.statusCode ?? 0, "PDF")
             }
-            let ziel = FileManager.default.temporaryDirectory.appending(path: "kapitel-\(z.kapitel).pdf")
             try? FileManager.default.removeItem(at: ziel)
             try FileManager.default.moveItem(at: tmp, to: ziel)
+            PDFZwischenspeicher.aufraeumen()
             dokument = PDFDocument(url: ziel)
             if dokument == nil { fehler = String(localized: "Die Datei ist kein lesbares PDF.") }
         } catch {
             fehler = error.localizedDescription
+        }
+    }
+}
+
+/// Geöffnete PDFs bleiben im Cache-Ordner liegen (älteste fliegen ab 2 GB raus); iOS darf ihn bei Platzmangel leeren.
+enum PDFZwischenspeicher {
+    static let wurzel = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "PDF")
+    static let grenze: Int64 = 2 << 30
+
+    static func datei(server: String, kapitel: Int) -> URL {
+        let kurz = SHA256.hash(data: Data(server.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+        let ordner = wurzel.appending(path: kurz)
+        try? FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
+        return ordner.appending(path: "\(kapitel).pdf")
+    }
+
+    static func aufraeumen() {
+        let schluessel: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        guard let e = FileManager.default.enumerator(at: wurzel, includingPropertiesForKeys: schluessel) else { return }
+        var dateien = e.compactMap { $0 as? URL }.compactMap { u -> (URL, Int64, Date)? in
+            guard let w = try? u.resourceValues(forKeys: Set(schluessel)), let g = w.fileSize else { return nil }
+            return (u, Int64(g), w.contentModificationDate ?? .distantPast)
+        }.sorted { $0.2 < $1.2 }
+        var summe = dateien.reduce(0) { $0 + $1.1 }
+        while summe > grenze, dateien.count > 1 {
+            let (u, g, _) = dateien.removeFirst()
+            try? FileManager.default.removeItem(at: u)
+            summe -= g
         }
     }
 }
@@ -123,7 +159,7 @@ private struct PDFAnsicht: UIViewRepresentable {
     @Binding var ziel: PDFPage?
     let notizen: NotizSteuerung?
     let schreibmodus: Bool
-    let seiteGeaendert: (Int) -> Void
+    let seiteGeaendert: (Int, Bool) -> Void
     let tippen: () -> Void
 
     func makeCoordinator() -> Koordinator { Koordinator() }
@@ -181,10 +217,10 @@ private struct PDFAnsicht: UIViewRepresentable {
         weak var flaeche: ZeichenFlaeche?
         private var beobachter: NSObjectProtocol?
 
-        func verbinde(_ v: PDFView, seiteGeaendert: @escaping (Int) -> Void) {
+        func verbinde(_ v: PDFView, seiteGeaendert: @escaping (Int, Bool) -> Void) {
             beobachter = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: v, queue: .main) { [weak v] _ in
                 guard let v, let p = v.currentPage, let d = v.document else { return }
-                seiteGeaendert(d.index(for: p))
+                seiteGeaendert(d.index(for: p), v.displayMode == .twoUp)
             }
         }
 

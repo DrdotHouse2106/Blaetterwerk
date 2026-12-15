@@ -40,6 +40,18 @@ struct EinstellungsAnsicht: View {
             }
             .id(stand)
 
+            Section {
+                ForEach(zustand.bibliotheken) { b in
+                    Toggle(b.name ?? "?", isOn: Binding(get: { Startseite.zeigt(b.id) },
+                                                         set: { Startseite.setze(b.id, $0); stand += 1 }))
+                }
+            } header: {
+                Text("Startseite")
+            } footer: {
+                Text("Ausgeblendete Bibliotheken erscheinen nicht in den Leisten und Zufallsfunden der Startseite. Nach dem Ändern die Startseite herunterziehen.")
+            }
+            .id(stand)
+
             MitteilungsAbschnitt()
 
             Section("Über") {

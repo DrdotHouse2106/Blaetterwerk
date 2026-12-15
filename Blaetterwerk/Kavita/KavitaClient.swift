@@ -140,6 +140,14 @@ struct KavitaClient: Sendable {
         return try await sende([Reihe].self, "api/Series/v2", ["PageNumber": seite, "PageSize": groesse], f)
     }
 
+    /// Reihen aus mehreren Bibliotheken, z. B. für die Startseite (Sortierfeld 4 = neuestes Kapitel, 9 = Zufall).
+    func stoebern(bibliotheken: [Int], sortierfeld: Int, anzahl: Int = 20) async throws -> [Reihe] {
+        let wert = bibliotheken.map(String.init).joined(separator: ",")
+        let f = ReihenFilter(statements: [.init(comparison: 5, field: 19, value: wert)],
+                             sortOptions: .init(sortField: sortierfeld, isAscending: false))
+        return try await sende([Reihe].self, "api/Series/v2", ["PageNumber": 1, "PageSize": anzahl], f)
+    }
+
     func reihe(_ id: Int) async throws -> Reihe { try await hole(Reihe.self, "api/Series/\(id)") }
 
     func reihenDetail(_ id: Int) async throws -> ReihenDetail {

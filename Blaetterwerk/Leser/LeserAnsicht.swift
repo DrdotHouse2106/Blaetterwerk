@@ -31,7 +31,7 @@ struct LeserAnsicht: View {
         .statusBarHidden(!z.leistenSichtbar)
         .persistentSystemOverlays(z.leistenSichtbar ? .automatic : .hidden)
         .task { await z.laden(bibliotheken: app.bibliotheken) }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; z.abschliessen() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
     }
 

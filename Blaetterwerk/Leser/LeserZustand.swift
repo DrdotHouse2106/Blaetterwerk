@@ -19,6 +19,7 @@ final class LeserZustand {
     private(set) var sprung: Int?
     private(set) var naechstes: Int?
     private var gespeichert = -1
+    private var ausstehend: Int?
     private var masse: [Int: SeitenMass] = [:]
     private var speicherAufgabe: Task<Void, Never>?
 
@@ -79,16 +80,30 @@ final class LeserZustand {
     func seiteGezeigt(_ s: Int, amEnde: Bool = false) {
         seite = s
         let wert = amEnde || s >= seiten - 1 ? seiten : s
-        guard wert != gespeichert, let info else { return }
+        guard wert != gespeichert, info != nil else { return }
+        ausstehend = wert
         speicherAufgabe?.cancel()
         speicherAufgabe = Task {
             try? await Task.sleep(for: .milliseconds(wert == seiten ? 0 : 800))
             guard !Task.isCancelled else { return }
-            gespeichert = wert
-            await Lesestandspeicher.shared.speichere(Lesestand(volumeId: info.volumeId, chapterId: kapitel, pageNum: wert,
-                                                               seriesId: info.seriesId, libraryId: info.libraryId))
-            if wert == seiten { await sucheNaechstes() }
+            await speichern(wert)
         }
+    }
+
+    /// Beim Schließen des Lesers den noch wartenden Lesestand sofort sichern.
+    func abschliessen() {
+        guard let w = ausstehend else { return }
+        speicherAufgabe?.cancel()
+        Task { await speichern(w) }
+    }
+
+    private func speichern(_ wert: Int) async {
+        guard let info else { return }
+        ausstehend = nil
+        gespeichert = wert
+        await Lesestandspeicher.shared.speichere(Lesestand(volumeId: info.volumeId, chapterId: kapitel, pageNum: wert,
+                                                           seriesId: info.seriesId, libraryId: info.libraryId))
+        if wert == seiten { await sucheNaechstes() }
     }
 
     func springe(zu s: Int) {
