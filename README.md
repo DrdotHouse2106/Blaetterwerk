@@ -51,7 +51,7 @@ Mindestversion: iOS 17. Bundle-ID: `de.drdothouse.Blaetterwerk`.
 Gebaut wird auf einem macOS-Runner, ein eigener Mac ist nicht nötig (Workflow `.github/workflows/ios.yml`):
 
 - **Jeder Push auf `main` und jeder Pull Request:** Projekt erzeugen, bauen und Unit-Tests im Simulator ausführen.
-- **Tag `v*` (z. B. `v0.2.0`) oder manueller Start** (*Actions → iOS → Run workflow*): zusätzlich archivieren und zu TestFlight hochladen. Die Versionsnummer kommt aus dem Tag, die Build-Nummer ist die Laufnummer des Workflows.
+- **Tag `v*` (z. B. `v0.2.0`) oder manueller Start** (*Actions → iOS → Run workflow*): archivieren und zu TestFlight hochladen. Der Testjob läuft dabei nicht, weil GitHub für jeden Job einen eigenen Mac zuteilen muss. Getestet wird bei jedem Push. Die Versionsnummer kommt aus dem Tag, die Build-Nummer ist die Laufnummer des Workflows.
 
 Lokal auf einem Mac: `brew install xcodegen && xcodegen generate`, dann `Blaetterwerk.xcodeproj` öffnen.
 
@@ -84,6 +84,7 @@ Es landen keine Zertifikate oder Profile im Repo. Archiviert wird unsigniert, si
 | Webtoon öffnet im Seiten-Leser | *Einstellungen → Leser je Bibliothek* auf „Webtoon“ stellen oder in der Reihe über das Menü (⋯) umstellen. |
 | TestFlight-Lauf: „Secret … fehlt“ | Secrets wie oben anlegen; die Namen müssen genau stimmen. |
 | TestFlight-Lauf: Fehler beim Export „No profiles / Cloud signing“ | Der API-Schlüssel braucht die Rolle Admin, und die App muss in App Store Connect angelegt sein. |
+| Lauf „cancelled“ ohne Schritte, Hinweis „not acquired by Runner … capacity constraints“ | GitHub hatte keinen freien Mac. *Re-run failed jobs* oder später erneut starten. |
 | TestFlight-Lauf: „bundle version must be higher“ | Workflow erneut starten; die Build-Nummer steigt mit jeder Ausführung. |
 | Downloads brechen ab, wenn die App im Hintergrund ist | Geladen wird nur, solange die App offen ist. Die App öffnen, dann geht der Download weiter, oder ihn neu starten. |
 
