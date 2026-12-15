@@ -34,7 +34,7 @@ final class Unterstuetzen {
 
     func start() {
         updates = Task {
-            for await r in Transaction.updates { await verarbeite(r) }
+            for await r in StoreKit.Transaction.updates { await verarbeite(r) }
         }
         Task {
             produkte = (try? await Product.products(for: Self.einmalig + [Self.abo])) ?? []
@@ -63,7 +63,7 @@ final class Unterstuetzen {
         await aboPruefen()
     }
 
-    private func verarbeite(_ r: VerificationResult<Transaction>) async {
+    private func verarbeite(_ r: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let t) = r else { return }
         if t.revocationDate == nil {
             dankeGesagt = true
@@ -76,7 +76,7 @@ final class Unterstuetzen {
 
     private func aboPruefen() async {
         var aktiv = false
-        for await r in Transaction.currentEntitlements {
+        for await r in StoreKit.Transaction.currentEntitlements {
             if case .verified(let t) = r, t.productID == Self.abo, t.revocationDate == nil { aktiv = true }
         }
         aboAktiv = aktiv
