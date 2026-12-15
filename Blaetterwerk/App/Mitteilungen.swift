@@ -11,8 +11,9 @@ final class Mitteilungen {
     var adresse: String { didSet { ablage.set(adresse, forKey: "lesefinder.adresse") } }
     private(set) var aktiv: Bool { didSet { ablage.set(aktiv, forKey: "mitteilungen.aktiv") } }
     private(set) var status = ""
-    /// Von einer angetippten Mitteilung: dieses Kapitel öffnen.
+    /// Von einer angetippten Mitteilung: dieses Kapitel öffnen (privat: erst entsperren).
     var offenesKapitel: Int?
+    var offenPrivat = false
     private var token: String?
 
     private init() {
@@ -58,7 +59,9 @@ final class Mitteilungen {
         a.timeoutInterval = 15
         a.setValue("application/json", forHTTPHeaderField: "Content-Type")
         a.setValue(c.schluessel, forHTTPHeaderField: "x-api-key")
-        a.httpBody = try? JSONEncoder().encode(["token": token])
+        // Private Bibliotheken mitschicken: dafür meldet der Lesefinder nur neutral, ohne Titel
+        let privat = UserDefaults.standard.array(forKey: "privat") as? [Int] ?? []
+        a.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "privat": privat] as [String: Any])
         do {
             let (d, antwort) = try await URLSession.shared.data(for: a)
             let code = (antwort as? HTTPURLResponse)?.statusCode ?? 0
@@ -107,7 +110,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let kapitel = (response.notification.request.content.userInfo["kapitel"] as? NSNumber)?.intValue
-        await MainActor.run { Mitteilungen.shared.offenesKapitel = kapitel }
+        let info = response.notification.request.content.userInfo
+        let kapitel = (info["kapitel"] as? NSNumber)?.intValue
+        let privat = (info["privat"] as? Bool) ?? false
+        await MainActor.run {
+            Mitteilungen.shared.offenPrivat = privat
+            Mitteilungen.shared.offenesKapitel = kapitel
+        }
     }
 }

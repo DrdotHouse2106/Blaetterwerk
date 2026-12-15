@@ -12,7 +12,11 @@ struct BlaetterwerkApp: App {
                 .environment(zustand)
                 .environment(Downloads.shared)
                 .onChange(of: phase) { _, neu in
-                    if neu == .background { zustand.privatOffen = false }
+                    if neu == .background && zustand.privatOffen {
+                        // Privates nicht offen liegen lassen, auch keinen geöffneten Leser
+                        zustand.leseAuftrag = nil
+                        zustand.privatOffen = false
+                    }
                     if neu == .active { Task { await Lesestandspeicher.shared.nachtragen() } }
                 }
         }
@@ -54,7 +58,13 @@ struct Hauptansicht: View {
             // Angetippte Mitteilung: Ausgabe direkt öffnen
             guard let kapitel, zustand.client != nil else { return }
             Mitteilungen.shared.offenesKapitel = nil
-            zustand.leseAuftrag = LeseAuftrag(kapitel: kapitel, reihe: nil)
+            let privat = Mitteilungen.shared.offenPrivat
+            Task {
+                if privat && !zustand.privatOffen {
+                    guard (try? await zustand.privatEntsperren()) != nil, zustand.privatOffen else { return }
+                }
+                zustand.leseAuftrag = LeseAuftrag(kapitel: kapitel, reihe: nil)
+            }
         }
         .onChange(of: zustand.aktiv?.id) { _, _ in Task { await Mitteilungen.shared.anmelden() } }
         .fullScreenCover(item: $z.leseAuftrag) { auftrag in

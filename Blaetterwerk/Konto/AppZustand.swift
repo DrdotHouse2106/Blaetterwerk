@@ -19,7 +19,10 @@ final class AppZustand {
     var bibliotheken: [Bibliothek] = []
     /// Private Bibliotheken: erscheinen nur im gesperrten Bereich „Privat“.
     var privat = Set(UserDefaults.standard.array(forKey: "privat") as? [Int] ?? []) {
-        didSet { ablage.set(Array(privat), forKey: "privat") }
+        didSet {
+            ablage.set(Array(privat), forKey: "privat")
+            Task { await Mitteilungen.shared.anmelden() }
+        }
     }
     /// Bereich „Privat“ entsperrt; sperrt sich, sobald die App in den Hintergrund geht.
     var privatOffen = false
