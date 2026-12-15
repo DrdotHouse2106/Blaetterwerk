@@ -28,6 +28,12 @@ final class AppZustand {
     var privatOffen = false
     func istPrivat(_ bibliothek: Int?) -> Bool { privat.contains(bibliothek ?? -1) }
 
+    /// Sofort sperren; schließt auch einen offenen Leser.
+    func privatSperren() {
+        leseAuftrag = nil
+        privatOffen = false
+    }
+
     /// Mit Face ID, Touch ID oder Gerätecode entsperren.
     func privatEntsperren() async throws {
         let k = LAContext()

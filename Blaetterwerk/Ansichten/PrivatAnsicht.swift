@@ -9,10 +9,10 @@ struct PrivatAnsicht: View {
     var body: some View {
         StartAnsicht(privat: true)
             .toolbar {
+                Button("Sperren", systemImage: "lock.fill") { zustand.privatSperren() }
                 Menu {
                     Button("Bibliotheken zuordnen", systemImage: "lock.rectangle.stack") { zuordnen = true }
                     Button("Offline", systemImage: "arrow.down.circle") { offline = true }
-                    Button("Sperren", systemImage: "lock") { zustand.privatOffen = false }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
             .navigationDestination(isPresented: $offline) { DownloadAnsicht(privat: true) }

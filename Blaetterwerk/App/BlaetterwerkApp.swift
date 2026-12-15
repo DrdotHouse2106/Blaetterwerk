@@ -12,11 +12,8 @@ struct BlaetterwerkApp: App {
                 .environment(zustand)
                 .environment(Downloads.shared)
                 .onChange(of: phase) { _, neu in
-                    if neu == .background && zustand.privatOffen {
-                        // Privates nicht offen liegen lassen, auch keinen geöffneten Leser
-                        zustand.leseAuftrag = nil
-                        zustand.privatOffen = false
-                    }
+                    // Privates nicht offen liegen lassen, auch keinen geöffneten Leser
+                    if neu == .background && zustand.privatOffen { zustand.privatSperren() }
                     if neu == .active { Task { await Lesestandspeicher.shared.nachtragen() } }
                 }
         }

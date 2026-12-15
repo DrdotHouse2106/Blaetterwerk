@@ -57,6 +57,12 @@ struct LeserAnsicht: View {
             }
             Spacer()
             if z.offline { Image(systemName: "arrow.down.circle.fill").foregroundStyle(.green) }
+            if app.privatOffen {
+                // Schnell sperren: Leser zu, privater Bereich zu
+                Button { app.privatSperren() } label: {
+                    Image(systemName: "lock.fill").font(.headline).frame(width: 36, height: 36)
+                }
+            }
             if LeserModus.bildModi.contains(z.modus) {
                 Menu {
                     Picker("Leser", selection: Binding(get: { z.modus }, set: { z.wechsleModus($0) })) {
