@@ -482,6 +482,16 @@
         }
       }
     },
+    "Lesefinder unter %@ nicht erreichbar (%@). Im Heimnetz erneut einschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesefinder at %@ not reachable (%@). Switch on again on your home network."
+          }
+        }
+      }
+    },
     "Lesen": {
       "localizations": {
         "en": {

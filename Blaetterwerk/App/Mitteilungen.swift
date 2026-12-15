@@ -11,6 +11,11 @@ final class Mitteilungen {
     var adresse: String { didSet { ablage.set(adresse, forKey: "lesefinder.adresse") } }
     private(set) var aktiv: Bool { didSet { ablage.set(aktiv, forKey: "mitteilungen.aktiv") } }
     private(set) var status = ""
+    /// Lesefinder läuft im Heimnetz ohne TLS: ohne Angabe also http, nicht https wie bei Kavita.
+    var lesefinder: URL? {
+        let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines)
+        return KavitaClient.adresse(aus: t.contains("://") ? t : "http://" + t)
+    }
     /// Von einer angetippten Mitteilung: dieses Kapitel öffnen (privat: erst entsperren).
     var offenesKapitel: Int?
     var offenPrivat = false
@@ -28,7 +33,7 @@ final class Mitteilungen {
 
     func setzeAktiv(_ an: Bool) async {
         if an {
-            guard KavitaClient.adresse(aus: adresse) != nil else { status = String(localized: "Bitte zuerst die Adresse des Lesefinders eintragen."); return }
+            guard lesefinder != nil else { status = String(localized: "Bitte zuerst die Adresse des Lesefinders eintragen."); return }
             let erlaubt = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             guard erlaubt else {
                 status = String(localized: "Mitteilungen sind in den iOS-Einstellungen für Blätterwerk ausgeschaltet.")
@@ -53,7 +58,7 @@ final class Mitteilungen {
 
     func anmelden() async {
         guard aktiv, let token, let c = Lesestandspeicher.shared.client,
-              let basis = KavitaClient.adresse(aus: adresse) else { return }
+              let basis = lesefinder else { return }
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet"))
         a.httpMethod = "POST"
         a.timeoutInterval = 15
@@ -72,12 +77,12 @@ final class Mitteilungen {
                 status = String(localized: "Lesefinder: \(json?["fehler"] as? String ?? "Fehler \(code)")")
             }
         } catch {
-            status = String(localized: "Lesefinder nicht erreichbar (\(error.localizedDescription)). Im Heimnetz erneut einschalten.")
+            status = String(localized: "Lesefinder unter \(basis.absoluteString) nicht erreichbar (\(error.localizedDescription)). Im Heimnetz erneut einschalten.")
         }
     }
 
     private func abmelden() async {
-        guard let token, let c = Lesestandspeicher.shared.client, let basis = KavitaClient.adresse(aus: adresse) else { return }
+        guard let token, let c = Lesestandspeicher.shared.client, let basis = lesefinder else { return }
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet/abmelden"))
         a.httpMethod = "POST"
         a.timeoutInterval = 10

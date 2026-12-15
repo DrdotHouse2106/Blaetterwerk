@@ -61,6 +61,7 @@ private struct MitteilungsAbschnitt: View {
             TextField("http://server:8787", text: $m.adresse)
                 .keyboardType(.URL).textContentType(.URL)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .onSubmit { Task { await m.anmelden() } }
             Toggle("Neue Ausgaben melden", isOn: Binding(get: { m.aktiv }, set: { neu in Task { await m.setzeAktiv(neu) } }))
             if !m.status.isEmpty {
                 Text(m.status).font(.caption).foregroundStyle(.secondary)
