@@ -12,7 +12,14 @@ struct ReihenAnsicht: View {
     private var alleKapitel: [Kapitel] {
         guard let d = detail else { return [] }
         let specials = nurAusgaben ? Kapitel.sortiert(d.specials ?? []) : (d.specials ?? [])
-        return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + (d.chapters ?? []) + specials
+        return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + loseKapitel + specials
+    }
+
+    /// Kapitel ohne Band. Kavita listet unter „chapters“ auch Kapitel, die schon in einem Band stecken.
+    private var loseKapitel: [Kapitel] {
+        guard let d = detail else { return [] }
+        let inBaenden = Set((d.volumes ?? []).flatMap { $0.chapters ?? [] }.map(\.id))
+        return (d.chapters ?? []).filter { !inBaenden.contains($0.id) }
     }
 
     /// Reihe besteht nur aus Specials, z. B. eine Zeitung mit einer PDF je Ausgabe.
@@ -64,9 +71,9 @@ struct ReihenAnsicht: View {
                         }
                     }
                 }
-                if let k = d.chapters, !k.isEmpty {
+                if !loseKapitel.isEmpty {
                     Section("Kapitel") {
-                        ForEach(k) { KapitelZeile(kapitel: $0, titel: kapitelName($0), reihe: reihe) }
+                        ForEach(loseKapitel) { KapitelZeile(kapitel: $0, titel: kapitelName($0), reihe: reihe) }
                     }
                 }
                 if let s = d.specials, !s.isEmpty {
