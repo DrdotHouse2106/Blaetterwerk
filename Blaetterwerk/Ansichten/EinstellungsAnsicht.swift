@@ -3,7 +3,6 @@ import SwiftUI
 struct EinstellungsAnsicht: View {
     @Environment(AppZustand.self) private var zustand
     @State private var neuesKonto = false
-    @State private var stand = 0
     @State private var privatFehler: String?
 
     var body: some View {
@@ -27,19 +26,8 @@ struct EinstellungsAnsicht: View {
             }
 
             Section {
-                ForEach(zustand.bibliotheken.filter { !zustand.istPrivat($0.id) }) { b in
-                    Picker(b.name ?? "?", selection: Binding(
-                        get: { LeserVorgaben.bibliothek(b.id) ?? LeserModus.standard(bibliotheksTyp: b.type, bibliotheksName: b.name) },
-                        set: { LeserVorgaben.setzeBibliothek(b.id, $0); stand += 1 })) {
-                        ForEach(LeserModus.bildModi) { Text($0.titel).tag($0) }
-                    }
-                }
-            } header: {
-                Text("Leser je Bibliothek")
-            } footer: {
-                Text("Gilt für Bilder (CBZ, Bilder, Comics). PDF und EPUB öffnen immer im passenden Leser. Pro Reihe lässt sich der Leser zusätzlich im Menü der Reihe umstellen.")
+                NavigationLink { LeserJeBibliothek() } label: { Label("Leser je Bibliothek", systemImage: "book.pages") }
             }
-            .id(stand)
 
             Section {
                 Button("Privaten Bereich öffnen", systemImage: "lock") {
@@ -82,5 +70,29 @@ private struct MitteilungsAbschnitt: View {
         } footer: {
             Text("Abonniert wird im Lesefinder. Erscheint dort eine neue Ausgabe einer abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Lesefinder erreichbar sein, z. B. im Heimnetz.")
         }
+    }
+}
+
+/// Unterseite der Einstellungen: Standard-Leser je Bibliothek (private stehen hier nicht).
+private struct LeserJeBibliothek: View {
+    @Environment(AppZustand.self) private var zustand
+    @State private var stand = 0
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(zustand.bibliotheken.filter { !zustand.istPrivat($0.id) }) { b in
+                    Picker(b.name ?? "?", selection: Binding(
+                        get: { LeserVorgaben.bibliothek(b.id) ?? LeserModus.standard(bibliotheksTyp: b.type, bibliotheksName: b.name) },
+                        set: { LeserVorgaben.setzeBibliothek(b.id, $0); stand += 1 })) {
+                        ForEach(LeserModus.bildModi) { Text($0.titel).tag($0) }
+                    }
+                }
+            } footer: {
+                Text("Gilt für Bilder (CBZ, Bilder, Comics). PDF und EPUB öffnen immer im passenden Leser. Pro Reihe lässt sich der Leser zusätzlich im Menü der Reihe umstellen.")
+            }
+            .id(stand)
+        }
+        .navigationTitle("Leser je Bibliothek")
     }
 }
