@@ -11,7 +11,14 @@ struct ReihenAnsicht: View {
 
     private var alleKapitel: [Kapitel] {
         guard let d = detail else { return [] }
-        return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + (d.chapters ?? []) + (d.specials ?? [])
+        let specials = nurAusgaben ? Kapitel.ausgabenSortiert(d.specials ?? []) : (d.specials ?? [])
+        return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + (d.chapters ?? []) + specials
+    }
+
+    /// Reihe besteht nur aus Specials, z. B. eine Zeitung mit einer PDF je Ausgabe.
+    private var nurAusgaben: Bool {
+        guard let d = detail else { return false }
+        return (d.volumes ?? []).isEmpty && (d.chapters ?? []).isEmpty && !(d.specials ?? []).isEmpty
     }
 
     var body: some View {
@@ -63,8 +70,15 @@ struct ReihenAnsicht: View {
                     }
                 }
                 if let s = d.specials, !s.isEmpty {
-                    Section("Specials") {
-                        ForEach(s) { KapitelZeile(kapitel: $0, titel: $0.anzeigeName, reihe: reihe) }
+                    if nurAusgaben {
+                        // Reihen nur aus Einzelheften (Zeitungen, Zeitschriften): neueste Ausgabe oben
+                        Section("Ausgaben") {
+                            ForEach(Kapitel.ausgabenSortiert(s)) { KapitelZeile(kapitel: $0, titel: $0.anzeigeName, reihe: reihe) }
+                        }
+                    } else {
+                        Section("Specials") {
+                            ForEach(s) { KapitelZeile(kapitel: $0, titel: $0.anzeigeName, reihe: reihe) }
+                        }
                     }
                 }
             } else if fehler == nil {

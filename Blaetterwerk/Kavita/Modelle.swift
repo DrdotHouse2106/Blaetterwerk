@@ -176,3 +176,40 @@ enum Lesefilter: Int, CaseIterable, Identifiable {
         }
     }
 }
+
+// MARK: Ausgaben (Zeitungen, Zeitschriften, Magazine)
+
+extension Kapitel {
+    /// Sortierschlüssel aus dem Titel einer Ausgabe, z. B. „… 15.12.2026“, „… 03.2026“,
+    /// „… 11-12.2026“ (Doppelheft) oder „… Nr. 7-2026“. Ergebnis: [Jahr, Monat/Nummer, Tag], sonst nil.
+    var ausgabenSchluessel: [Int]? {
+        for text in [titleName, title, range].compactMap({ $0 }) {
+            if let s = Self.ausgabenSchluessel(aus: text) { return s }
+        }
+        return nil
+    }
+
+    static func ausgabenSchluessel(aus text: String) -> [Int]? {
+        func zahlen(_ muster: String) -> [Int]? {
+            guard let r = text.range(of: muster, options: .regularExpression) else { return nil }
+            return text[r].split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        }
+        if let z = zahlen(#"\d{1,2}\.\d{1,2}\.\d{4}\s*$"#), z.count == 3 { return [z[2], z[1], z[0]] }   // TT.MM.JJJJ
+        if let z = zahlen(#"\d{1,2}-\d{1,2}\.\d{4}\s*$"#), z.count == 3 { return [z[2], z[0], 0] }      // MM-MM.JJJJ
+        if let z = zahlen(#"\d{1,2}\.\d{4}\s*$"#), z.count == 2 { return [z[1], z[0], 0] }             // MM.JJJJ
+        if let z = zahlen(#"Nr\.?\s*\d+-\d{4}\s*$"#), z.count == 2 { return [z[1], z[0], 0] }          // Nr. N-JJJJ
+        return nil
+    }
+
+    /// Neueste Ausgabe zuerst; ohne Schlüssel nach Titel ans Ende.
+    static func ausgabenSortiert(_ liste: [Kapitel]) -> [Kapitel] {
+        liste.sorted { a, b in
+            switch (a.ausgabenSchluessel, b.ausgabenSchluessel) {
+            case let (x?, y?): return x != y ? x.lexicographicallyPrecedes(y) == false : a.id > b.id
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return a.anzeigeName.localizedStandardCompare(b.anzeigeName) == .orderedAscending
+            }
+        }
+    }
+}

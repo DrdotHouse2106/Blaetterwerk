@@ -38,4 +38,19 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(i.seriesFormat, .epub)
         XCTAssertEqual(i.pageDimensions?.first?.height, 1200)
     }
+
+    func testAusgabenSchluessel() {
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Zeitung 15.12.2026"), [2026, 12, 15])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 03.2026"), [2026, 3, 0])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 11-12.2025"), [2025, 11, 0])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Magazin Nr. 7-2026"), [2026, 7, 0])
+        XCTAssertNil(Kapitel.ausgabenSchluessel(aus: "Sonderheft"))
+    }
+
+    func testAusgabenSortierung() {
+        let k = ["A 01.12.2026", "A 15.12.2026", "Sonderheft", "A 30.11.2026"].enumerated().map {
+            Kapitel(id: $0.offset, title: $0.element, isSpecial: true)
+        }
+        XCTAssertEqual(Kapitel.ausgabenSortiert(k).map(\.title), ["A 15.12.2026", "A 01.12.2026", "A 30.11.2026", "Sonderheft"])
+    }
 }
