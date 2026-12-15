@@ -8,6 +8,7 @@ struct PDFLeser: View {
     @State private var fehler: String?
     @State private var inhaltZeigen = false
     @State private var ziel: PDFPage?
+    @State private var notizen: NotizSteuerung?
 
     var body: some View {
         GeometryReader { g in
@@ -15,7 +16,7 @@ struct PDFLeser: View {
                 if let dokument {
                     PDFAnsicht(dokument: dokument, quer: g.size.width > g.size.height,
                                rtl: LeserVorgaben.reihe(z.info?.seriesId ?? -1) == .rechtsNachLinks,
-                               start: z.startSeite, ziel: $ziel) { seite in
+                               start: z.startSeite, ziel: $ziel, notizen: notizen, schreibmodus: notizen?.aktiv ?? false) { seite in
                         z.seiteGezeigt(seite, amEnde: seite >= dokument.pageCount - 1)
                     } tippen: {
                         z.leistenSichtbar.toggle()
@@ -29,13 +30,35 @@ struct PDFLeser: View {
                 }
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if z.leistenSichtbar, dokument?.outlineRoot != nil {
-                Button { inhaltZeigen = true } label: {
-                    Label("Inhalt", systemImage: "list.bullet").padding(12).background(.ultraThinMaterial, in: Capsule())
+        .overlay(alignment: .bottom) {
+            if let n = notizen, n.aktiv {
+                NotizLeiste(n: n).padding(.bottom, 24)
+            } else if z.leistenSichtbar, dokument != nil {
+                HStack(spacing: 12) {
+                    if let n = notizen {
+                        Button { n.werkzeug = .stift; z.leistenSichtbar = false } label: {
+                            Label("Ausfüllen", systemImage: "pencil.tip").padding(12).background(.ultraThinMaterial, in: Capsule())
+                        }
+                    }
+                    if dokument?.outlineRoot != nil {
+                        Button { inhaltZeigen = true } label: {
+                            Label("Inhalt", systemImage: "list.bullet").padding(12).background(.ultraThinMaterial, in: Capsule())
+                        }
+                    }
                 }
-                .padding()
+                .padding(.bottom, 24)
             }
+        }
+        .alert("Eintragen", isPresented: Binding(get: { notizen?.textZiel != nil }, set: { if !$0 { notizen?.textZiel = nil } })) {
+            if let n = notizen {
+                TextField("Buchstabe oder Zahl", text: Binding(get: { n.textEingabe }, set: { n.textEingabe = $0 }))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                Button("Übernehmen") { n.textUebernehmen() }
+                Button("Abbrechen", role: .cancel) { n.textZiel = nil }
+            }
+        } message: {
+            Text("Leer lassen und übernehmen löscht den Eintrag.")
         }
         .sheet(isPresented: $inhaltZeigen) {
             if let root = dokument?.outlineRoot {
@@ -49,7 +72,10 @@ struct PDFLeser: View {
                 .presentationDetents([.medium, .large])
             }
         }
-        .task { await laden() }
+        .task {
+            notizen = NotizSteuerung(server: z.client?.basis.absoluteString ?? "-", kapitel: z.kapitel)
+            await laden()
+        }
     }
 
     private func laden() async {
@@ -95,6 +121,8 @@ private struct PDFAnsicht: UIViewRepresentable {
     let rtl: Bool
     let start: Int
     @Binding var ziel: PDFPage?
+    let notizen: NotizSteuerung?
+    let schreibmodus: Bool
     let seiteGeaendert: (Int) -> Void
     let tippen: () -> Void
 
@@ -115,11 +143,25 @@ private struct PDFAnsicht: UIViewRepresentable {
         let t = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.getippt))
         t.cancelsTouchesInView = false
         v.addGestureRecognizer(t)
+        let flaeche = ZeichenFlaeche(frame: v.bounds)
+        flaeche.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        flaeche.isHidden = true
+        v.addSubview(flaeche)
+        context.coordinator.flaeche = flaeche
         return v
     }
 
     func updateUIView(_ v: PDFView, context: Context) {
         context.coordinator.tippen = tippen
+        if let n = notizen {
+            n.verbinde(v)
+            let f = context.coordinator.flaeche
+            f?.steuerung = n
+            f?.isHidden = !schreibmodus
+            if let f { v.bringSubviewToFront(f) }
+            // Im Schreibmodus keine Gesten des PDF (Tippen, Markieren) auslösen
+            v.gestureRecognizers?.forEach { $0.isEnabled = !schreibmodus }
+        }
         let modus: PDFDisplayMode = quer ? .twoUp : .singlePage
         if v.displayMode != modus {
             let aktuell = v.currentPage
@@ -136,6 +178,7 @@ private struct PDFAnsicht: UIViewRepresentable {
 
     final class Koordinator: NSObject {
         var tippen: () -> Void = {}
+        weak var flaeche: ZeichenFlaeche?
         private var beobachter: NSObjectProtocol?
 
         func verbinde(_ v: PDFView, seiteGeaendert: @escaping (Int) -> Void) {
