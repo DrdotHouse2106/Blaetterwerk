@@ -41,6 +41,8 @@ struct EinstellungsAnsicht: View {
 
             MitteilungsAbschnitt()
 
+            UnterstuetzenAbschnitt()
+
             Section("Über") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–")

@@ -2,6 +2,16 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "%@/Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/month"
+          }
+        }
+      }
+    },
     "Abbrechen": {
       "localizations": {
         "en": {
@@ -18,6 +28,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Abos verwalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage subscriptions"
+          }
+        }
+      }
+    },
+    "Aktiv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
           }
         }
       }
@@ -118,6 +148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign-in"
+          }
+        }
+      }
+    },
+    "Ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
           }
         }
       }
@@ -272,6 +312,56 @@
         }
       }
     },
+    "Danke": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you"
+          }
+        }
+      }
+    },
+    "Danke für deine Unterstützung!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanks for your support!"
+          }
+        }
+      }
+    },
+    "Danke! Das hilft sehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you! That helps a lot."
+          }
+        }
+      }
+    },
+    "Datenschutz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Der Kauf wartet noch auf eine Freigabe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase is waiting for approval."
+          }
+        }
+      }
+    },
     "Die Server-Adresse ist ungültig.": {
       "localizations": {
         "en": {
@@ -322,6 +412,16 @@
         }
       }
     },
+    "Entwicklung unterstützen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support development"
+          }
+        }
+      }
+    },
     "Erneut versuchen": {
       "localizations": {
         "en": {
@@ -338,6 +438,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Freiwillig und ohne Gegenleistung: Es wird nichts freigeschaltet. Das monatliche Danke verlängert sich automatisch, bis du es kündigst – jederzeit unter „Abos verwalten“, spätestens 24 Stunden vor Ablauf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voluntary and without anything in return: nothing is unlocked. The monthly thank-you renews automatically until you cancel it – any time under “Manage subscriptions”, at least 24 hours before it renews."
+          }
+        }
+      }
+    },
+    "Gefällt dir Blätterwerk?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enjoying Blätterwerk?"
           }
         }
       }
@@ -378,6 +498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date added"
+          }
+        }
+      }
+    },
+    "Im Moment nicht verfügbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available right now."
           }
         }
       }
@@ -462,6 +592,16 @@
         }
       }
     },
+    "Käufe wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore purchases"
+          }
+        }
+      }
+    },
     "Laden abbrechen": {
       "localizations": {
         "en": {
@@ -542,6 +682,16 @@
         }
       }
     },
+    "Mit einem kleinen Danke unterstützt du die Entwicklung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small thank-you supports development."
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "en": {
@@ -578,6 +728,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing offline"
+          }
+        }
+      }
+    },
+    "Nutzungsbedingungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of use"
           }
         }
       }

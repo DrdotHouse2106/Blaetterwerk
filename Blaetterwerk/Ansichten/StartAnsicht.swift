@@ -25,6 +25,7 @@ struct StartAnsicht: View {
                         Button("Erneut versuchen") { Task { await laden() } }
                     }
                 }
+                if !privat { UnterstuetzenBanner() }
                 if !gefiltert(weiter).isEmpty { Leiste(titel: Text("Weiterlesen"), reihen: gefiltert(weiter), breite: 150) }
                 if !gefiltert(neu).isEmpty { Leiste(titel: Text("Zuletzt hinzugefügt"), reihen: gefiltert(neu)) }
                 if !zufall.isEmpty {

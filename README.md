@@ -7,7 +7,8 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
 ## Funktionen
 
 - **Anmeldung** an einem Kavita-Server mit Benutzer und Passwort oder mit dem persönlichen Auth-Key. Mehrere Konten bzw. Server sind möglich.
-- **Startseite:** Weiterlesen, zuletzt hinzugefügt, Bibliotheken.
+- **Startseite:** Weiterlesen, zuletzt hinzugefügt, Zufallsfunde, eine Leiste je Bibliothek, Bibliotheken.
+- **Privat:** Bibliotheken lassen sich als privat markieren. Sie erscheinen dann nur im Bereich „Privat“ hinter Face ID bzw. Gerätecode, nicht auf der Startseite, in der Suche oder der Offline-Liste. Mitteilungen dazu kommen ohne Titel.
 - **Bibliothek:** Cover im Raster, Suche, Sortierung (Name, hinzugefügt, neuestes Kapitel, zuletzt gelesen), Filter (ungelesen, angefangen, gelesen).
 - **Reihe:** Bände, Kapitel und Specials mit Lesestand, als gelesen/ungelesen markieren. Reihen, die nur aus Einzelheften bestehen (Zeitungen, Zeitschriften), zeigen „Ausgaben“, neueste zuerst; Datum oder Nummer kommen aus dem Titel („… TT.MM.JJJJ“, „… MM.JJJJ“, „… MM-MM.JJJJ“, „… Nr. N-JJJJ“).
 - **Leser** passend zum Inhalt, pro Bibliothek und pro Reihe umstellbar:
@@ -24,6 +25,7 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
 - Oberfläche auf Deutsch, Englisch ist vorbereitet. Hell- und Dunkelmodus.
 
 Webtoon-Bibliotheken haben in Kavita keinen eigenen Typ. Bibliotheken mit „Webtoon“ im Namen öffnen deshalb automatisch im vertikalen Leser. Unter *Einstellungen → Leser je Bibliothek* lässt sich das für jede Bibliothek festlegen.
+- **Entwicklung unterstützen:** freiwilliges Danke per In-App-Kauf (einmalig in drei Stufen oder monatlich), ohne Gegenleistung. Siehe [DATENSCHUTZ.md](DATENSCHUTZ.md).
 
 ## Einrichtung in der App
 
