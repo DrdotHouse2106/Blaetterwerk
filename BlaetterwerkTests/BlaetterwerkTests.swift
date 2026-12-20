@@ -1,4 +1,6 @@
 import XCTest
+import PDFKit
+import WebKit
 @testable import Blaetterwerk
 
 final class BlaetterwerkTests: XCTestCase {
@@ -62,5 +64,90 @@ final class BlaetterwerkTests: XCTestCase {
         let namen = Kapitel.namen(k)
         XCTAssertEqual(namen[2], "Reihe Vol. 2")
         XCTAssertEqual(Kapitel.sortiert(k).map(\.id), [1, 2, 10])
+    }
+
+    // MARK: Buchseiten-Sperre (BW-1)
+
+    func testBuchSperreEigeneAdresse() {
+        let b = URL(string: "https://kavita.example.org")!
+        XCTAssertTrue(BuchSperre.eigen(URL(string: "https://kavita.example.org/api/book/1")!, basis: b))
+        XCTAssertTrue(BuchSperre.eigen(b, basis: b))
+        XCTAssertFalse(BuchSperre.eigen(URL(string: "https://kavita.example.org.boese.de/x")!, basis: b))
+        XCTAssertFalse(BuchSperre.eigen(URL(string: "https://boese.de/?https://kavita.example.org")!, basis: b))
+        XCTAssertFalse(BuchSperre.eigen(b, basis: nil))
+    }
+
+    @MainActor
+    func testBuchSperreLaesstSichUebersetzen() async {
+        for basis in ["https://kavita.example.org", "http://192.168.1.10:5000", "https://example.org/kavita", nil] {
+            let regeln = await BuchSperre.regeln(basis: basis.flatMap(URL.init(string:)))
+            XCTAssertNotNil(regeln, "Regeln für \(basis ?? "nil") lassen sich nicht übersetzen: \(BuchSperre.json(basis: basis.flatMap(URL.init(string:))))")
+        }
+    }
+
+    // MARK: Demo-Server
+
+    private var demo: KavitaClient { KavitaClient(basis: URL(string: DemoServer.adresse)!, schluessel: DemoServer.schluessel) }
+
+    func testDemoAnmeldungUndBibliotheken() async throws {
+        let a = try await KavitaClient.anmelden(basis: URL(string: DemoServer.adresse)!, benutzer: "", passwort: "", schluessel: DemoServer.schluessel)
+        XCTAssertEqual(a.schluessel, DemoServer.schluessel)
+        let b = try await demo.bibliotheken()
+        XCTAssertEqual(b.count, 4)
+        let alle = try await demo.stoebern(bibliotheken: b.map(\.id), sortierfeld: 9)
+        XCTAssertEqual(alle.count, DemoServer.reihen.count)
+        let comics = try await demo.reihen(bibliothek: 1, suche: "", sortierung: .name, aufsteigend: true, lesefilter: .alle, seite: 1)
+        XCTAssertEqual(comics.map(\.id), [1])
+        let wert1 = try await demo.neuHinzugefuegt().isEmpty
+        XCTAssertFalse(wert1)
+        let wert2 = try await demo.suche(String(DemoServer.reihen[2].name.prefix(5))).isEmpty
+        XCTAssertFalse(wert2)
+    }
+
+    func testDemoInhalteLassenSichLesen() async throws {
+        let c = demo
+        for r in DemoServer.reihen {
+            let d = try await c.reihenDetail(r.id)
+            let kapitel = (d.volumes ?? []).flatMap { $0.chapters ?? [] } + (d.specials ?? [])
+            XCTAssertFalse(kapitel.isEmpty, r.name)
+            for k in kapitel {
+                let info = try await c.kapitelInfo(k.id)
+                XCTAssertEqual(info.seriesId, r.id)
+                XCTAssertEqual(info.pageDimensions?.count, info.pages)
+            }
+            let bild = try await KavitaClient.sitzung.data(from: c.coverURL(reihe: r.id)).0
+            XCTAssertNotNil(UIImage(data: bild))
+        }
+        // Zeitschrift: nur Specials mit Datum → Ausgaben, neueste oben
+        let heft = try await c.reihenDetail(4)
+        XCTAssertTrue((heft.volumes ?? []).isEmpty)
+        XCTAssertEqual(Kapitel.sortiert(heft.specials ?? []).first?.id, 402)
+        let (pdf, _) = try await KavitaClient.sitzung.download(from: c.pdfURL(kapitel: 401))
+        XCTAssertEqual(PDFDocument(url: pdf)?.pageCount, 4)
+        let seite = try await KavitaClient.sitzung.data(from: c.seitenURL(kapitel: 201, seite: 3)).0
+        XCTAssertEqual(UIImage(data: seite)?.size.width, 800)
+        let wert3 = try await c.buchSeite(301, seite: 1).contains("<p>")
+        XCTAssertTrue(wert3)
+        let wert4 = try await c.buchInhalt(301).count
+        XCTAssertEqual(wert4, DemoServer.buchSeiten.count)
+        let wert5 = try await c.naechstesKapitel(reihe: 1, band: 10, kapitel: 101)
+        XCTAssertEqual(wert5, 102)
+        let wert6 = try await c.naechstesKapitel(reihe: 1, band: 10, kapitel: 102)
+        XCTAssertNil(wert6)
+    }
+
+    func testDemoLesestand() async throws {
+        let c = demo
+        try await c.speichere(Lesestand(volumeId: 20, chapterId: 201, pageNum: 4, seriesId: 2, libraryId: 2))
+        let wert7 = try await c.lesestand(kapitel: 201)?.pageNum
+        XCTAssertEqual(wert7, 4)
+        let wert8 = try await c.weiterlesen().contains { $0.id == 2 }
+        XCTAssertTrue(wert8)
+        try await c.markiereReihe(2, gelesen: true)
+        let wert9 = try await c.lesestand(kapitel: 201)?.pageNum
+        XCTAssertEqual(wert9, 10)
+        try await c.markiereReihe(2, gelesen: false)
+        let wert10 = try await c.weiterlesenKapitel(reihe: 2).id
+        XCTAssertEqual(wert10, 201)
     }
 }

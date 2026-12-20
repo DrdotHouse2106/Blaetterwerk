@@ -12,6 +12,26 @@
         }
       }
     },
+    "%lld von %lld Seiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld pages"
+          }
+        }
+      }
+    },
+    "%lld/%lld Seiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld pages"
+          }
+        }
+      }
+    },
     "Abbrechen": {
       "localizations": {
         "en": {
@@ -38,6 +58,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manage subscriptions"
+          }
+        }
+      }
+    },
+    "Adresse des Kavita-Servers, von außen oder im Heimnetz (z. B. http://192.168.1.10:5000).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address of the Kavita server, from outside or on your home network (e.g. http://192.168.1.10:5000)."
           }
         }
       }
@@ -132,6 +162,16 @@
         }
       }
     },
+    "Angemeldet als %@ – neue Ausgaben abonnierter Reihen werden gemeldet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as %@ – new issues of subscribed series will be reported."
+          }
+        }
+      }
+    },
     "Anmelden": {
       "localizations": {
         "en": {
@@ -212,6 +252,16 @@
         }
       }
     },
+    "Band %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume %@"
+          }
+        }
+      }
+    },
     "Belegt": {
       "localizations": {
         "en": {
@@ -268,6 +318,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Assign libraries"
+          }
+        }
+      }
+    },
+    "Bitte zuerst die Adresse des Mitteilungsdienstes eintragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter the address of the notification service first."
+          }
+        }
+      }
+    },
+    "Bitte „Neue Ausgaben melden“ aus- und wieder einschalten, um das Gerät neu anzumelden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please switch “Report new issues” off and on again to register this device again."
           }
         }
       }
@@ -358,6 +428,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The purchase is waiting for approval."
+          }
+        }
+      }
+    },
+    "Der Server hat keinen Auth-Key geliefert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not return an auth key."
+          }
+        }
+      }
+    },
+    "Die Datei ist kein lesbares PDF.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not a readable PDF."
           }
         }
       }
@@ -482,6 +572,26 @@
         }
       }
     },
+    "Gerät wird angemeldet …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registering device …"
+          }
+        }
+      }
+    },
+    "Gilt für Bilder (CBZ, Bilder, Comics). PDF und EPUB öffnen immer im passenden Leser. Pro Reihe lässt sich der Leser zusätzlich im Menü der Reihe umstellen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies to images (CBZ, images, comics). PDF and EPUB always open in the matching reader. The reader can also be changed per series in the series menu."
+          }
+        }
+      }
+    },
     "Hell": {
       "localizations": {
         "en": {
@@ -512,6 +622,16 @@
         }
       }
     },
+    "In einer Reihe lange auf ein Kapitel drücken oder oben rechts „Alles offline laden“ wählen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a series, long-press a chapter or choose “Download everything” at the top right."
+          }
+        }
+      }
+    },
     "Inhalt": {
       "localizations": {
         "en": {
@@ -528,6 +648,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chapters"
+          }
+        }
+      }
+    },
+    "Kapitel %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %@"
           }
         }
       }
@@ -622,16 +752,6 @@
         }
       }
     },
-    "Lesefinder unter %@ nicht erreichbar (%@). Im Heimnetz erneut einschalten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesefinder at %@ not reachable (%@). Switch on again on your home network."
-          }
-        }
-      }
-    },
     "Lesen": {
       "localizations": {
         "en": {
@@ -692,6 +812,46 @@
         }
       }
     },
+    "Mitteilungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Mitteilungen sind in den iOS-Einstellungen für Blätterwerk ausgeschaltet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications for Blätterwerk are turned off in iOS Settings."
+          }
+        }
+      }
+    },
+    "Mitteilungsdienst unter %@ nicht erreichbar (%@). Im Heimnetz erneut einschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification service at %@ not reachable (%@). Switch on again on your home network."
+          }
+        }
+      }
+    },
+    "Mitteilungsdienst: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification service: %@"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "en": {
@@ -712,6 +872,16 @@
         }
       }
     },
+    "Neue Ausgaben melden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report new issues"
+          }
+        }
+      }
+    },
     "Neuestes Kapitel": {
       "localizations": {
         "en": {
@@ -728,6 +898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing offline"
+          }
+        }
+      }
+    },
+    "Noch nicht übertragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not yet synced"
           }
         }
       }
@@ -782,6 +962,16 @@
         }
       }
     },
+    "Offline gelesener Fortschritt wird beim nächsten Kontakt zum Server nachgetragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress read offline is synced the next time the server is reachable."
+          }
+        }
+      }
+    },
     "Offline laden": {
       "localizations": {
         "en": {
@@ -798,6 +988,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete download"
+          }
+        }
+      }
+    },
+    "Ohne Server ausprobieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try without a server"
+          }
+        }
+      }
+    },
+    "Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Erscheint eine neue Ausgabe einer dort abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Dienst erreichbar sein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional, for your own notification service on your home network. When a new issue of a series subscribed there appears in Kavita, Blätterwerk reports it; tapping opens the issue. The service must be reachable when switching this on."
+          }
+        }
+      }
+    },
+    "PDF lässt sich nicht laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF can't be loaded"
           }
         }
       }
@@ -902,6 +1122,26 @@
         }
       }
     },
+    "Seite %lld von %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Seite lässt sich nicht laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page can't be loaded"
+          }
+        }
+      }
+    },
     "Sepia": {
       "localizations": {
         "en": {
@@ -928,6 +1168,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Server unreachable"
+          }
+        }
+      }
+    },
+    "Serverfehler %lld: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server error %1$lld: %2$@"
           }
         }
       }
@@ -968,6 +1218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        }
+      }
+    },
+    "Startet eine Demo mit Beispielinhalten, die nur auf dem Gerät liegen. Den eigenen Kavita-Server kannst du später unter Einstellungen hinzufügen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts a demo with sample content stored only on this device. You can add your own Kavita server later in Settings."
           }
         }
       }

@@ -63,17 +63,28 @@ struct AnmeldeAnsicht: View {
                 }
                 .disabled(laeuft || adresse.isEmpty || (mitSchluessel ? schluessel.isEmpty : benutzer.isEmpty || passwort.isEmpty))
             }
+
+            Section {
+                Button("Ohne Server ausprobieren", systemImage: "sparkles") { Task { await anmelden(demo: true) } }
+                    .disabled(laeuft)
+            } footer: {
+                Text("Startet eine Demo mit Beispielinhalten, die nur auf dem Gerät liegen. Den eigenen Kavita-Server kannst du später unter Einstellungen hinzufügen.")
+            }
         }
         .navigationTitle("Blätterwerk")
     }
 
-    private func anmelden() async {
+    private func anmelden(demo: Bool = false) async {
         laeuft = true
         fehler = nil
         defer { laeuft = false }
         do {
-            try await zustand.anmelden(adresse: adresse, benutzer: benutzer, passwort: passwort,
-                                       schluessel: mitSchluessel ? schluessel : "")
+            if demo {
+                try await zustand.anmelden(adresse: DemoServer.adresse, benutzer: "", passwort: "", schluessel: DemoServer.schluessel)
+            } else {
+                try await zustand.anmelden(adresse: adresse, benutzer: benutzer, passwort: passwort,
+                                           schluessel: mitSchluessel ? schluessel : "")
+            }
             passwort = ""
             if alsBlatt { schliessen() }
         } catch {

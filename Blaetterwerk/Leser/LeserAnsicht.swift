@@ -4,6 +4,7 @@ import SwiftUI
 struct LeserAnsicht: View {
     @Environment(AppZustand.self) private var app
     @Environment(\.dismiss) private var schliessen
+    @Environment(\.scenePhase) private var phase
     @State private var z: LeserZustand
 
     init(auftrag: LeseAuftrag, client: KavitaClient?) {
@@ -27,6 +28,8 @@ struct LeserAnsicht: View {
         }
         .overlay(alignment: .top) { if z.leistenSichtbar { obereLeiste } }
         .overlay(alignment: .bottom) { if z.leistenSichtbar && z.bereit && z.modus != .pdf { untereLeiste } }
+        // Der Leser liegt über der Hauptansicht: auch hier im App-Umschalter nichts Privates zeigen
+        .overlay { if app.privatOffen && phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
         .animation(.easeInOut(duration: 0.2), value: z.leistenSichtbar)
         .statusBarHidden(!z.leistenSichtbar)
         .persistentSystemOverlays(z.leistenSichtbar ? .automatic : .hidden)

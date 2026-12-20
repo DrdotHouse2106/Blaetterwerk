@@ -7,7 +7,7 @@ struct Konto: Codable, Identifiable, Hashable {
     var id = UUID()
     var adresse: URL
     var benutzer: String
-    var anzeige: String { "\(benutzer) @ \(adresse.host ?? adresse.absoluteString)" }
+    var anzeige: String { adresse.host == DemoServer.host ? "Demo" : "\(benutzer) @ \(adresse.host ?? adresse.absoluteString)" }
 }
 
 @MainActor @Observable
@@ -27,6 +27,8 @@ final class AppZustand {
     /// Bereich „Privat“ entsperrt; sperrt sich, sobald die App in den Hintergrund geht.
     var privatOffen = false
     func istPrivat(_ bibliothek: Int?) -> Bool { privat.contains(bibliothek ?? -1) }
+    /// Demo ohne Server (für Apples Prüfung und zum Ausprobieren), siehe DemoServer.
+    var istDemo: Bool { aktiv?.adresse.host == DemoServer.host }
 
     /// Sofort sperren; schließt auch einen offenen Leser.
     func privatSperren() {

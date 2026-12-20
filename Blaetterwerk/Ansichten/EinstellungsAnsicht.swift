@@ -39,7 +39,7 @@ struct EinstellungsAnsicht: View {
                 Text(privatFehler ?? "Mit Face ID oder Gerätecode. Erscheint als eigener Tab und sperrt sich, sobald die App in den Hintergrund geht.")
             }
 
-            MitteilungsAbschnitt()
+            if !zustand.istDemo { MitteilungsAbschnitt() }
 
             UnterstuetzenAbschnitt()
 
@@ -63,7 +63,7 @@ private struct MitteilungsAbschnitt: View {
             TextField("http://server:8787", text: $m.adresse)
                 .keyboardType(.URL).textContentType(.URL)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .onSubmit { Task { await m.anmelden() } }
+                .onSubmit { Task { await m.anmelden(schluesselErlaubt: true) } }
             Toggle("Neue Ausgaben melden", isOn: Binding(get: { m.aktiv }, set: { neu in Task { await m.setzeAktiv(neu) } }))
             if !m.status.isEmpty {
                 Text(m.status).font(.caption).foregroundStyle(.secondary)
@@ -71,7 +71,7 @@ private struct MitteilungsAbschnitt: View {
         } header: {
             Text("Mitteilungen")
         } footer: {
-            Text("Abonniert wird im Lesefinder. Erscheint dort eine neue Ausgabe einer abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Lesefinder erreichbar sein, z. B. im Heimnetz.")
+            Text("Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Erscheint eine neue Ausgabe einer dort abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Dienst erreichbar sein.")
         }
     }
 }

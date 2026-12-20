@@ -1,8 +1,10 @@
 import SwiftUI
 import UserNotifications
+import CryptoKit
 
-/// Mitteilungen über neue Ausgaben. Abonniert wird im Lesefinder; dort meldet sich das Gerät
-/// mit seinem Kavita-Auth-Key an, der Lesefinder schickt dann Apple-Push an diese App.
+/// Mitteilungen über neue Ausgaben über einen eigenen Mitteilungsdienst (im Heimnetz). Das Gerät meldet sich dort
+/// einmal mit seinem Kavita-Auth-Key an und bekommt ein Gerätegeheimnis; danach genügt das Geheimnis.
+/// Der Kavita-Schlüssel geht nur beim Einschalten, bei neuer Adresse oder anderem Konto übers Netz.
 @MainActor @Observable
 final class Mitteilungen {
     static let shared = Mitteilungen()
@@ -11,19 +13,30 @@ final class Mitteilungen {
     var adresse: String { didSet { ablage.set(adresse, forKey: "lesefinder.adresse") } }
     private(set) var aktiv: Bool { didSet { ablage.set(aktiv, forKey: "mitteilungen.aktiv") } }
     private(set) var status = ""
-    /// Lesefinder läuft im Heimnetz ohne TLS: ohne Angabe also http, nicht https wie bei Kavita.
-    var lesefinder: URL? {
+    /// Der Dienst läuft im Heimnetz meist ohne TLS: ohne Angabe also http, nicht https wie bei Kavita.
+    var dienst: URL? {
         let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines)
         return KavitaClient.adresse(aus: t.contains("://") ? t : "http://" + t)
     }
     /// Von einer angetippten Mitteilung: dieses Kapitel öffnen (privat: erst entsperren).
     var offenesKapitel: Int?
     var offenPrivat = false
+    var offenBibliothek: Int?
     private var token: String?
+    /// Nächste Anmeldung darf den Kavita-Schlüssel senden (Einschalten durch den Nutzer).
+    private var einschalten = false
 
     private init() {
         adresse = ablage.string(forKey: "lesefinder.adresse") ?? ""
         aktiv = ablage.bool(forKey: "mitteilungen.aktiv")
+    }
+
+    private static let geheimnisName = "mitteilungen.geheimnis"
+    private var geheimnis: String? {
+        get { Schluesselbund.lies(Self.geheimnisName) }
+        set {
+            if let newValue { Schluesselbund.speichere(newValue, fuer: Self.geheimnisName) } else { Schluesselbund.loesche(Self.geheimnisName) }
+        }
     }
 
     /// Beim Start: Token neu holen (Apple empfiehlt das bei jedem Start).
@@ -33,13 +46,14 @@ final class Mitteilungen {
 
     func setzeAktiv(_ an: Bool) async {
         if an {
-            guard lesefinder != nil else { status = String(localized: "Bitte zuerst die Adresse des Lesefinders eintragen."); return }
+            guard dienst != nil else { status = String(localized: "Bitte zuerst die Adresse des Mitteilungsdienstes eintragen."); return }
             let erlaubt = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             guard erlaubt else {
                 status = String(localized: "Mitteilungen sind in den iOS-Einstellungen für Blätterwerk ausgeschaltet.")
                 return
             }
             aktiv = true
+            einschalten = true
             status = String(localized: "Gerät wird angemeldet …")
             UIApplication.shared.registerForRemoteNotifications()
         } else {
@@ -56,38 +70,73 @@ final class Mitteilungen {
 
     func fehler(_ text: String) { status = text }
 
-    func anmelden() async {
-        guard aktiv, let token, let c = Lesestandspeicher.shared.client,
-              let basis = lesefinder else { return }
+    /// Meldet das Gerät an, wenn sich etwas geändert hat. `schluesselErlaubt`: Der Nutzer hat gerade das Konto
+    /// gewechselt oder die Adresse bestätigt, der Kavita-Schlüssel darf mit.
+    func anmelden(schluesselErlaubt: Bool = false) async {
+        guard aktiv, let token, let c = Lesestandspeicher.shared.client, let basis = dienst else { return }
+        let privat = (ablage.array(forKey: "privat") as? [Int] ?? []).sorted()
+        let konto = basis.absoluteString + "|" + c.basis.absoluteString + "|"
+            + SHA256.hash(data: Data(c.schluessel.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        let stand = "\(konto)|\(token)|\(privat)"
+        let alterStand = ablage.string(forKey: "mitteilungen.stand")
+        if stand == alterStand {
+            status = String(localized: "Angemeldet als \(ablage.string(forKey: "mitteilungen.benutzer") ?? "?") – neue Ausgaben abonnierter Reihen werden gemeldet.")
+            return
+        }
+        let geheimnis = self.geheimnis
+        let mitSchluessel = geheimnis == nil || ablage.string(forKey: "mitteilungen.konto") != konto
+        // Ohne Zutun des Nutzers geht der Kavita-Schlüssel nicht raus (z. B. fremdes Netz mit gleicher Adresse).
+        // Ausnahme: erste Anmeldung nach dem Update von einer älteren Fassung.
+        guard !mitSchluessel || schluesselErlaubt || einschalten || alterStand == nil else {
+            status = String(localized: "Bitte „Neue Ausgaben melden“ aus- und wieder einschalten, um das Gerät neu anzumelden.")
+            return
+        }
+        einschalten = false
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet"))
         a.httpMethod = "POST"
         a.timeoutInterval = 15
         a.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        a.setValue(c.schluessel, forHTTPHeaderField: "x-api-key")
-        // Private Bibliotheken mitschicken: dafür meldet der Lesefinder nur neutral, ohne Titel
-        let privat = UserDefaults.standard.array(forKey: "privat") as? [Int] ?? []
+        if mitSchluessel { a.setValue(c.schluessel, forHTTPHeaderField: "x-api-key") }
+        if let geheimnis { a.setValue(geheimnis, forHTTPHeaderField: "x-geraet") }
+        // Private Bibliotheken mitschicken: dafür meldet der Dienst nur neutral, ohne Titel
         a.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "privat": privat] as [String: Any])
         do {
             let (d, antwort) = try await URLSession.shared.data(for: a)
             let code = (antwort as? HTTPURLResponse)?.statusCode ?? 0
             let json = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
             if code == 200 {
-                status = String(localized: "Angemeldet als \(json?["benutzer"] as? String ?? "?") – neue Ausgaben abonnierter Reihen werden gemeldet.")
+                if let neu = json?["geheimnis"] as? String { self.geheimnis = neu }
+                let benutzer = json?["benutzer"] as? String ?? "?"
+                ablage.set(stand, forKey: "mitteilungen.stand")
+                ablage.set(konto, forKey: "mitteilungen.konto")
+                ablage.set(benutzer, forKey: "mitteilungen.benutzer")
+                status = String(localized: "Angemeldet als \(benutzer) – neue Ausgaben abonnierter Reihen werden gemeldet.")
             } else {
-                status = String(localized: "Lesefinder: \(json?["fehler"] as? String ?? "Fehler \(code)")")
+                if !mitSchluessel && code == 401 { vergessen() }
+                status = String(localized: "Mitteilungsdienst: \(json?["fehler"] as? String ?? "Fehler \(code)")")
             }
         } catch {
-            status = String(localized: "Lesefinder unter \(basis.absoluteString) nicht erreichbar (\(error.localizedDescription)). Im Heimnetz erneut einschalten.")
+            status = String(localized: "Mitteilungsdienst unter \(basis.absoluteString) nicht erreichbar (\(error.localizedDescription)). Im Heimnetz erneut einschalten.")
         }
     }
 
+    private func vergessen() {
+        geheimnis = nil
+        for k in ["mitteilungen.stand", "mitteilungen.konto", "mitteilungen.benutzer"] { ablage.removeObject(forKey: k) }
+    }
+
     private func abmelden() async {
-        guard let token, let c = Lesestandspeicher.shared.client, let basis = lesefinder else { return }
+        defer { vergessen() }
+        guard let token, let basis = dienst else { return }
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet/abmelden"))
         a.httpMethod = "POST"
         a.timeoutInterval = 10
         a.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        a.setValue(c.schluessel, forHTTPHeaderField: "x-api-key")
+        if let geheimnis {
+            a.setValue(geheimnis, forHTTPHeaderField: "x-geraet")
+        } else if let c = Lesestandspeicher.shared.client {
+            a.setValue(c.schluessel, forHTTPHeaderField: "x-api-key")
+        }
         a.httpBody = try? JSONEncoder().encode(["token": token])
         _ = try? await URLSession.shared.data(for: a)
     }
@@ -121,8 +170,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         let kapitel = (info["kapitel"] as? NSNumber)?.intValue
         let privat = (info["privat"] as? Bool) ?? false
+        let bibliothek = (info["bibliothek"] as? NSNumber)?.intValue
         await MainActor.run {
             Mitteilungen.shared.offenPrivat = privat
+            Mitteilungen.shared.offenBibliothek = bibliothek
             Mitteilungen.shared.offenesKapitel = kapitel
         }
     }

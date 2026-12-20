@@ -27,6 +27,7 @@ struct KavitaClient: Sendable {
         k.urlCache = URLCache(memoryCapacity: 64 << 20, diskCapacity: 512 << 20)
         k.httpMaximumConnectionsPerHost = 6
         k.timeoutIntervalForRequest = 30
+        k.protocolClasses = [DemoServer.self] + (k.protocolClasses ?? [])
         return URLSession(configuration: k)
     }()
 

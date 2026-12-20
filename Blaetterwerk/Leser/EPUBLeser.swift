@@ -165,7 +165,10 @@ private struct BuchWebAnsicht: UIViewRepresentable {
     func makeCoordinator() -> Koordinator { Koordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
-        let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        // Kein JavaScript aus dem Buch: Die Seite läuft mit der Herkunft des Kavita-Servers und käme sonst an den Auth-Key.
+        let konfiguration = WKWebViewConfiguration()
+        konfiguration.defaultWebpagePreferences.allowsContentJavaScript = false
+        let w = WKWebView(frame: .zero, configuration: konfiguration)
         w.isOpaque = false
         w.backgroundColor = .clear
         w.scrollView.backgroundColor = .clear
@@ -188,6 +191,7 @@ private struct BuchWebAnsicht: UIViewRepresentable {
         let k = context.coordinator
         k.tippen = tippen
         k.wischen = wischen
+        k.basis = basis
         let dokument = """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -198,12 +202,15 @@ private struct BuchWebAnsicht: UIViewRepresentable {
         k.geladen = dokument
         k.geladenesHTML = html
         k.scrollMerken = gleicheSeite ? w.scrollView.contentOffset.y / max(w.scrollView.contentSize.height, 1) : 0
-        if let lokal {
-            let datei = lokal.deletingLastPathComponent().appending(path: "anzeige.html")
-            try? Data(dokument.utf8).write(to: datei)
-            w.loadFileURL(datei, allowingReadAccessTo: lokal.deletingLastPathComponent())
-        } else {
-            w.loadHTMLString(dokument, baseURL: basis)
+        let server = basis, datei = lokal
+        k.mitSperre(w, basis: server) {
+            if let datei {
+                let anzeige = datei.deletingLastPathComponent().appending(path: "anzeige.html")
+                try? Data(dokument.utf8).write(to: anzeige)
+                w.loadFileURL(anzeige, allowingReadAccessTo: datei.deletingLastPathComponent())
+            } else {
+                w.loadHTMLString(dokument, baseURL: server)
+            }
         }
     }
 
@@ -213,6 +220,24 @@ private struct BuchWebAnsicht: UIViewRepresentable {
         var geladen = ""
         var geladenesHTML = ""
         var scrollMerken: CGFloat = 0
+        var basis: URL?
+        private var sperre: String?
+        private var auftrag = 0
+
+        /// Lädt erst, wenn die Sperre für fremde Adressen steht. Ohne sie könnte CSS aus dem Buch
+        /// Adressen der Seite (mit Auth-Key) Zeichen für Zeichen an einen fremden Server melden.
+        @MainActor func mitSperre(_ w: WKWebView, basis: URL?, _ laden: @escaping @MainActor () -> Void) {
+            auftrag += 1
+            let nummer = auftrag, kennung = basis?.absoluteString ?? ""
+            if sperre == kennung { laden(); return }
+            Task { @MainActor in
+                guard let regeln = await BuchSperre.regeln(basis: basis), nummer == auftrag else { return }
+                w.configuration.userContentController.removeAllContentRuleLists()
+                w.configuration.userContentController.add(regeln)
+                sperre = kennung
+                laden()
+            }
+        }
 
         @objc func getippt() { tippen() }
         @objc func vor() { wischen(1) }
@@ -227,9 +252,34 @@ private struct BuchWebAnsicht: UIViewRepresentable {
         }
 
         func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
-            // Links im Buch nicht im Leser öffnen (Kavita verweist intern über eigene Attribute)
-            a.navigationType == .linkActivated ? .cancel : .allow
+            // Nur das eigene Laden der Seite zulassen: keine Links, keine Weiterleitung (meta refresh), keine Rahmen
+            guard a.navigationType == .other, a.targetFrame?.isMainFrame == true, let url = a.request.url else { return .cancel }
+            return url.isFileURL || url.absoluteString == "about:blank" || BuchSperre.eigen(url, basis: basis) ? .allow : .cancel
         }
+    }
+}
+
+/// Inhaltssperre für Buchseiten: Nur der eigene Server, lokale Dateien und eingebettete Daten.
+enum BuchSperre {
+    static func eigen(_ url: URL, basis: URL?) -> Bool {
+        guard let b = basis?.absoluteString else { return false }
+        let u = url.absoluteString
+        return u == b || u.hasPrefix(b + "/")
+    }
+
+    static func json(basis: URL?) -> String {
+        var erlaubt = ["^file:", "^about:", "^data:"]
+        if let b = basis?.absoluteString {
+            let e = NSRegularExpression.escapedPattern(for: b)
+            erlaubt += ["^" + e + "/", "^" + e + "$"]
+        }
+        let regeln: [[String: Any]] = [["trigger": ["url-filter": ".*"], "action": ["type": "block"]]]
+            + erlaubt.map { ["trigger": ["url-filter": $0], "action": ["type": "ignore-previous-rules"]] }
+        return String(decoding: (try? JSONSerialization.data(withJSONObject: regeln)) ?? Data(), as: UTF8.self)
+    }
+
+    @MainActor static func regeln(basis: URL?) async -> WKContentRuleList? {
+        try? await WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "buch-sperre", encodedContentRuleList: json(basis: basis))
     }
 }
 

@@ -55,15 +55,21 @@ struct Hauptansicht: View {
             // Angetippte Mitteilung: Ausgabe direkt öffnen
             guard let kapitel, zustand.client != nil else { return }
             Mitteilungen.shared.offenesKapitel = nil
-            let privat = Mitteilungen.shared.offenPrivat
+            // Privat entscheidet die eigene Liste, nicht nur die Mitteilung (die Liste im Dienst kann veraltet sein)
+            let bibliothek = Mitteilungen.shared.offenBibliothek
+            let privatLaut = Mitteilungen.shared.offenPrivat
             Task {
+                var privat = privatLaut || zustand.istPrivat(bibliothek)
+                if bibliothek == nil, !privat, let info = try? await zustand.client?.kapitelInfo(kapitel) {
+                    privat = zustand.istPrivat(info.libraryId)
+                }
                 if privat && !zustand.privatOffen {
                     guard (try? await zustand.privatEntsperren()) != nil, zustand.privatOffen else { return }
                 }
                 zustand.leseAuftrag = LeseAuftrag(kapitel: kapitel, reihe: nil)
             }
         }
-        .onChange(of: zustand.aktiv?.id) { _, _ in Task { await Mitteilungen.shared.anmelden() } }
+        .onChange(of: zustand.aktiv?.id) { _, _ in Task { await Mitteilungen.shared.anmelden(schluesselErlaubt: true) } }
         .fullScreenCover(item: $z.leseAuftrag) { auftrag in
             LeserAnsicht(auftrag: auftrag, client: zustand.client)
                 .environment(zustand)
