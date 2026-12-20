@@ -156,7 +156,7 @@ final class DemoServer: URLProtocol {
             guard let k else { break }
             return json(infoJSON(k))
         case "/api/reader/next-chapter":
-            guard let k else { break }
+            guard let k = kapitel.first(where: { $0.id == zahl("currentChapterId") }) else { break }
             let liste = kapitel.filter { $0.reihe == k.reihe }
             let i = liste.firstIndex { $0.id == k.id }! + 1
             return json(i < liste.count ? liste[i].id : -1)

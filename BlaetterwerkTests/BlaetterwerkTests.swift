@@ -118,18 +118,31 @@ final class BlaetterwerkTests: XCTestCase {
             let bild = try await KavitaClient.sitzung.data(from: c.coverURL(reihe: r.id)).0
             XCTAssertNotNil(UIImage(data: bild))
         }
+    }
+
+    // Einzeln, damit ein Fehler im CI-Protokoll (nur Testname sichtbar) die Stelle zeigt
+    func testDemoZeitschrift() async throws {
+        let c = demo
         // Zeitschrift: nur Specials mit Datum → Ausgaben, neueste oben
         let heft = try await c.reihenDetail(4)
         XCTAssertTrue((heft.volumes ?? []).isEmpty)
         XCTAssertEqual(Kapitel.sortiert(heft.specials ?? []).first?.id, 402)
         let (pdf, _) = try await KavitaClient.sitzung.download(from: c.pdfURL(kapitel: 401))
         XCTAssertEqual(PDFDocument(url: pdf)?.pageCount, 4)
+    }
+
+    func testDemoSeitenUndBuch() async throws {
+        let c = demo
         let seite = try await KavitaClient.sitzung.data(from: c.seitenURL(kapitel: 201, seite: 3)).0
         XCTAssertEqual(UIImage(data: seite)?.size.width, 800)
         let wert3 = try await c.buchSeite(301, seite: 1).contains("<p>")
         XCTAssertTrue(wert3)
         let wert4 = try await c.buchInhalt(301).count
         XCTAssertEqual(wert4, DemoServer.buchSeiten.count)
+    }
+
+    func testDemoNaechstesKapitel() async throws {
+        let c = demo
         let wert5 = try await c.naechstesKapitel(reihe: 1, band: 10, kapitel: 101)
         XCTAssertEqual(wert5, 102)
         let wert6 = try await c.naechstesKapitel(reihe: 1, band: 10, kapitel: 102)
