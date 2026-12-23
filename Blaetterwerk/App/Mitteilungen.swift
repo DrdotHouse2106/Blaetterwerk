@@ -84,14 +84,17 @@ final class Mitteilungen {
             return
         }
         let geheimnis = self.geheimnis
-        let mitSchluessel = geheimnis == nil || ablage.string(forKey: "mitteilungen.konto") != konto
-        // Ohne Zutun des Nutzers geht der Kavita-Schlüssel nicht raus (z. B. fremdes Netz mit gleicher Adresse).
-        // Ausnahme: erste Anmeldung nach dem Update von einer älteren Fassung.
-        guard !mitSchluessel || schluesselErlaubt || einschalten || alterStand == nil else {
+        guard let mitSchluessel = Self.schluesselEntscheidung(
+            geheimnisDa: geheimnis != nil,
+            kontoGleich: ablage.string(forKey: "mitteilungen.konto") == konto,
+            zugestimmt: schluesselErlaubt || einschalten,
+            altinstallation: alterStand == nil && !ablage.bool(forKey: "mitteilungen.uebernommen")) else {
             status = String(localized: "Bitte „Neue Ausgaben melden“ aus- und wieder einschalten, um das Gerät neu anzumelden.")
             return
         }
         einschalten = false
+        // Die Ausnahme für Altinstallationen gilt genau einmal, auch wenn diese Anmeldung scheitert
+        if mitSchluessel { ablage.set(true, forKey: "mitteilungen.uebernommen") }
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet"))
         a.httpMethod = "POST"
         a.timeoutInterval = 15
@@ -118,6 +121,17 @@ final class Mitteilungen {
         } catch {
             status = String(localized: "Mitteilungsdienst unter \(basis.absoluteString) nicht erreichbar (\(error.localizedDescription)). Im Heimnetz erneut einschalten.")
         }
+    }
+
+    /// Darf die Anmeldung den Kavita-Schlüssel senden? `true`: mit Schlüssel, `false`: nur mit Gerätegeheimnis,
+    /// `nil`: Schlüssel wäre nötig, aber der Nutzer hat nicht zugestimmt (z. B. fremdes Netz mit gleicher Adresse,
+    /// oder ein fremdes Gerät dort hat mit 401 das Geheimnis verwerfen lassen). Ohne Zustimmung geht der
+    /// Schlüssel nur einmal raus: bei der ersten Anmeldung einer Installation von vor 0.5 (BW-4).
+    nonisolated static func schluesselEntscheidung(geheimnisDa: Bool, kontoGleich: Bool, zugestimmt: Bool,
+                                                   altinstallation: Bool) -> Bool? {
+        let noetig = !geheimnisDa || !kontoGleich
+        guard noetig else { return false }
+        return zugestimmt || altinstallation ? true : nil
     }
 
     private func vergessen() {

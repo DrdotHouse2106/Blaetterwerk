@@ -5,6 +5,20 @@ import WebKit
 
 final class BlaetterwerkTests: XCTestCase {
 
+    func testSchluesselNurMitZustimmung() {
+        let e = Mitteilungen.schluesselEntscheidung
+        // Geheimnis da, gleiches Konto: nie der Schlüssel
+        XCTAssertEqual(e(true, true, true, true), false)
+        // Kein Geheimnis (z. B. nach 401 eines fremden Geräts) und keine Zustimmung: nicht senden
+        XCTAssertNil(e(false, true, false, false))
+        // Anderes Konto ohne Zustimmung: nicht senden
+        XCTAssertNil(e(true, false, false, false))
+        // Nutzer hat eingeschaltet oder das Konto gewechselt: senden
+        XCTAssertEqual(e(false, true, true, false), true)
+        // Einmalige Ausnahme für Installationen von vor 0.5
+        XCTAssertEqual(e(false, true, false, true), true)
+    }
+
     func testAdresseWirdNormalisiert() {
         XCTAssertEqual(KavitaClient.adresse(aus: " kavita.example.org/ ")?.absoluteString, "https://kavita.example.org")
         XCTAssertEqual(KavitaClient.adresse(aus: "http://192.168.1.10:5000")?.absoluteString, "http://192.168.1.10:5000")
