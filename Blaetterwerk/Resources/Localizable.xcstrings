@@ -162,12 +162,12 @@
         }
       }
     },
-    "Angemeldet als %@ – neue Ausgaben abonnierter Reihen werden gemeldet.": {
+    "Angemeldet als %@ – neue Ausgaben von Reihen, denen du folgst, werden gemeldet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signed in as %@ – new issues of subscribed series will be reported."
+            "value": "Signed in as %@ – new issues of series you follow will be reported."
           }
         }
       }
@@ -892,6 +892,16 @@
         }
       }
     },
+    "Nicht mehr folgen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfollow"
+          }
+        }
+      }
+    },
     "Nichts offline": {
       "localizations": {
         "en": {
@@ -1002,12 +1012,12 @@
         }
       }
     },
-    "Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Erscheint eine neue Ausgabe einer dort abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Dienst erreichbar sein.": {
+    "Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Gemeldet werden neue Ausgaben von Reihen, denen du folgst: Glocke in der Reihe antippen oder in Kavita auf „Möchte ich lesen“ setzen. Zum Einschalten muss der Dienst erreichbar sein.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional, for your own notification service on your home network. When a new issue of a series subscribed there appears in Kavita, Blätterwerk reports it; tapping opens the issue. The service must be reachable when switching this on."
+            "value": "Optional, for your own notification service on your home network. You are notified about new issues of series you follow: tap the bell in a series or add it to “Want to Read” in Kavita. The service must be reachable when switching this on."
           }
         }
       }
@@ -1078,6 +1088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eraser"
+          }
+        }
+      }
+    },
+    "Reihe folgen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow series"
           }
         }
       }

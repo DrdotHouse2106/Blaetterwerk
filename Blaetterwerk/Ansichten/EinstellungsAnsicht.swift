@@ -71,7 +71,7 @@ private struct MitteilungsAbschnitt: View {
         } header: {
             Text("Mitteilungen")
         } footer: {
-            Text("Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Erscheint eine neue Ausgabe einer dort abonnierten Reihe in Kavita, meldet Blätterwerk sie; Antippen öffnet die Ausgabe. Zum Einschalten muss der Dienst erreichbar sein.")
+            Text("Optional, für einen eigenen Mitteilungsdienst im Heimnetz. Gemeldet werden neue Ausgaben von Reihen, denen du folgst: Glocke in der Reihe antippen oder in Kavita auf „Möchte ich lesen“ setzen. Zum Einschalten muss der Dienst erreichbar sein.")
         }
     }
 }

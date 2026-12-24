@@ -78,6 +78,12 @@ final class DemoServer: URLProtocol {
         UserDefaults.standard.set(d, forKey: standSchluessel)
     }
 
+    private static let folgenSchluessel = "demo.folgen"
+    static var gefolgt: [Int] {
+        get { UserDefaults.standard.array(forKey: folgenSchluessel) as? [Int] ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: folgenSchluessel) }
+    }
+
     // MARK: JSON wie Kavita
 
     static func reiheJSON(_ r: DReihe) -> [String: Any] {
@@ -174,6 +180,13 @@ final class DemoServer: URLProtocol {
         case "/api/reader/mark-read", "/api/reader/mark-unread":
             guard let r else { break }
             for k in kapitel where k.reihe == r.id { setze(k.id, p.hasSuffix("unread") ? 0 : k.seiten) }
+            return json([String: Any]())
+        case "/api/want-to-read":
+            guard let r else { break }
+            return json(gefolgt.contains(r.id))
+        case "/api/want-to-read/add-series", "/api/want-to-read/remove-series":
+            let ids = koerper["seriesIds"] as? [Int] ?? []
+            gefolgt = gefolgt.filter { !ids.contains($0) } + (p.hasSuffix("add-series") ? ids : [])
             return json([String: Any]())
         case "/api/reader/image":
             guard let k else { break }

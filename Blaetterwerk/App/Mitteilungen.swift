@@ -80,7 +80,7 @@ final class Mitteilungen {
         let stand = "\(konto)|\(token)|\(privat)"
         let alterStand = ablage.string(forKey: "mitteilungen.stand")
         if stand == alterStand {
-            status = String(localized: "Angemeldet als \(ablage.string(forKey: "mitteilungen.benutzer") ?? "?") – neue Ausgaben abonnierter Reihen werden gemeldet.")
+            status = String(localized: "Angemeldet als \(ablage.string(forKey: "mitteilungen.benutzer") ?? "?") – neue Ausgaben von Reihen, denen du folgst, werden gemeldet.")
             return
         }
         let geheimnis = self.geheimnis
@@ -113,7 +113,7 @@ final class Mitteilungen {
                 ablage.set(stand, forKey: "mitteilungen.stand")
                 ablage.set(konto, forKey: "mitteilungen.konto")
                 ablage.set(benutzer, forKey: "mitteilungen.benutzer")
-                status = String(localized: "Angemeldet als \(benutzer) – neue Ausgaben abonnierter Reihen werden gemeldet.")
+                status = String(localized: "Angemeldet als \(benutzer) – neue Ausgaben von Reihen, denen du folgst, werden gemeldet.")
             } else {
                 if !mitSchluessel && code == 401 { vergessen() }
                 status = String(localized: "Mitteilungsdienst: \(json?["fehler"] as? String ?? "Fehler \(code)")")

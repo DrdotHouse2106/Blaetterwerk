@@ -8,6 +8,8 @@ struct ReihenAnsicht: View {
     @State private var detail: ReihenDetail?
     @State private var fehler: String?
     @State private var modus: LeserModus?
+    /// Reihe steht auf der Kavita-Liste „Möchte ich lesen“ (nil: noch nicht bekannt)
+    @State private var folgt: Bool?
 
     private var alleKapitel: [Kapitel] {
         guard let d = detail else { return [] }
@@ -98,6 +100,11 @@ struct ReihenAnsicht: View {
         .navigationTitle(reihe.titel)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let folgt {
+                Button(folgt ? "Nicht mehr folgen" : "Reihe folgen", systemImage: folgt ? "bell.fill" : "bell") {
+                    Task { await setzeFolgen(!folgt) }
+                }
+            }
             Menu {
                 Picker("Leser", selection: Binding(get: { modus }, set: { modus = $0; LeserVorgaben.setzeReihe(reihe.id, $0) })) {
                     Text("Automatisch").tag(LeserModus?.none)
@@ -134,6 +141,18 @@ struct ReihenAnsicht: View {
             detail = try await c.reihenDetail(reihe.id)
             fehler = nil
         } catch {
+            fehler = error.localizedDescription
+        }
+        folgt = (try? await c.folgt(reihe.id)) ?? folgt
+    }
+
+    private func setzeFolgen(_ an: Bool) async {
+        guard let c = zustand.client else { return }
+        folgt = an
+        do {
+            try await c.setzeFolgen(reihe.id, an)
+        } catch {
+            folgt = !an
             fehler = error.localizedDescription
         }
     }

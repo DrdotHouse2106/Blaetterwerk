@@ -163,6 +163,18 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertNil(wert6)
     }
 
+    func testDemoFolgen() async throws {
+        let c = demo
+        try await c.setzeFolgen(4, true)
+        let an = try await c.folgt(4)
+        XCTAssertTrue(an)
+        let andere = try await c.folgt(1)
+        XCTAssertFalse(andere)
+        try await c.setzeFolgen(4, false)
+        let aus = try await c.folgt(4)
+        XCTAssertFalse(aus)
+    }
+
     func testDemoLesestand() async throws {
         let c = demo
         try await c.speichere(Lesestand(volumeId: 20, chapterId: 201, pageNum: 4, seriesId: 2, libraryId: 2))

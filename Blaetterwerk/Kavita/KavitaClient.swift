@@ -207,6 +207,14 @@ struct KavitaClient: Sendable {
         try await sende(gelesen ? "api/Reader/mark-read" : "api/Reader/mark-unread", ["seriesId": reihe])
     }
 
+    // MARK: Reihen folgen (Kavita-Liste „Möchte ich lesen“)
+
+    func folgt(_ reihe: Int) async throws -> Bool { try await hole(Bool.self, "api/want-to-read", ["seriesId": reihe]) }
+
+    func setzeFolgen(_ reihe: Int, _ an: Bool) async throws {
+        try await sende(an ? "api/want-to-read/add-series" : "api/want-to-read/remove-series", ["seriesIds": [reihe]])
+    }
+
     // MARK: Bücher (EPUB)
 
     func buchInfo(_ kapitel: Int) async throws -> BuchInfo { try await hole(BuchInfo.self, "api/Book/\(kapitel)/book-info") }
