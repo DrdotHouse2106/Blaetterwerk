@@ -7,11 +7,12 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
 ## Funktionen
 
 - **Anmeldung** an einem Kavita-Server mit Benutzer und Passwort oder mit dem persönlichen Auth-Key. Mehrere Konten bzw. Server sind möglich.
-- **Demo ohne Server:** „Ohne Server ausprobieren“ auf der Anmeldeseite startet eine Demo mit Beispielen für jeden Leser (Comic, Manga, Buch, Zeitschrift als PDF). Die Inhalte erzeugt die App selbst (`Kavita/DemoServer.swift`), es gibt dabei keine Netzzugriffe außer der Büchersuche bei Apple. Gedacht für Apples App-Prüfung und zum Ausprobieren.
+- **Demo ohne Server:** „Ohne Server ausprobieren“ auf der Anmeldeseite startet eine Demo mit Beispielen für jeden Leser (Comic, Manga, Buch, Zeitschrift als PDF). Die Inhalte erzeugt die App selbst (`Kavita/DemoServer.swift`), es gibt dabei keine Netzzugriffe außer der Büchersuche und den Bestsellern bei Apple. Gedacht für Apples App-Prüfung und zum Ausprobieren.
 - **Startseite:** Weiterlesen, zuletzt hinzugefügt, Zufallsfunde, eine Leiste je Bibliothek, Bibliotheken.
 - **Privat:** Bibliotheken lassen sich als privat markieren. Sie erscheinen dann nur im Bereich „Privat“ hinter Face ID bzw. Gerätecode, nicht auf der Startseite, in der Suche oder der Offline-Liste. Mitteilungen dazu kommen ohne Titel.
 - **Bibliothek:** Cover im Raster, Suche, Sortierung (Name, hinzugefügt, neuestes Kapitel, zuletzt gelesen), Filter (ungelesen, angefangen, gelesen).
 - **Reihe:** Bände, Kapitel und Specials mit Lesestand, als gelesen/ungelesen markieren. Reihen, die nur aus Einzelheften bestehen (Zeitungen, Zeitschriften), zeigen „Ausgaben“, neueste zuerst; Datum oder Nummer kommen aus dem Titel („… TT.MM.JJJJ“, „… MM.JJJJ“, „… MM-MM.JJJJ“, „… Nr. N-JJJJ“).
+- **Bücher stöbern:** Unter *Suche → Bücher stöbern* zeigt die App die Bestseller von Apple Books, gesamt oder je Genre. „Neu“ zeigt daraus nur Bücher der letzten 60 Tage (eine eigene Liste der Neuerscheinungen bietet Apple nicht an). Das Herz merkt direkt aus der Liste.
 - **Bücher finden und merken:** Fehlt etwas in der eigenen Bibliothek, sucht die App im öffentlichen Katalog von Apple Books, mit Titelbild, Beschreibung und Link zum Kauf. Mit dem Herz kommt ein Buch auf die Wunschliste. Sie liegt auf dem Gerät und lässt sich auf Wunsch an den eigenen Mitteilungsdienst senden, als Einkaufsliste für alle auf dem Server (`POST /blaetterwerk/wuensche`). Taucht das Buch in Kavita auf, kommt eine Mitteilung.
 - **Leser** passend zum Inhalt, pro Bibliothek und pro Reihe umstellbar:
   - **Webtoon:** endlos von oben nach unten, ohne Ränder und Lücken; die nächsten Bilder werden vorgeladen.

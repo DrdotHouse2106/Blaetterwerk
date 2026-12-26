@@ -224,6 +224,27 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(BuchKatalog.adresse("a&b c", land: "DE")?.query(percentEncoded: true)?.contains("a%26b"), true)
     }
 
+    func testBuchCharts() throws {
+        let eintrag = #"{"im:name":{"label":"Neues Buch"},"im:artist":{"label":"A. Autorin"},"im:price":{"label":"9,99 €"},"im:image":[{"label":"https://example.org/a.jpg/0x55bb.png"},{"label":"https://example.org/a.jpg/0x170bb.png"}],"summary":{"label":"Text"},"link":{"attributes":{"href":"https://books.apple.com/de/book/id6494989923"}},"id":{"label":"x","attributes":{"im:id":"6494989923"}},"im:releaseDate":{"label":"2026-12-20T00:00:00-07:00"}}"#
+        let b = try XCTUnwrap(BuchCharts.lies(Data(#"{"feed":{"entry":[\#(eintrag)]}}"#.utf8)).first)
+        XCTAssertEqual(b.id, 6494989923)
+        XCTAssertEqual(b.artistName, "A. Autorin")
+        XCTAssertEqual(b.jahr, "2026")
+        XCTAssertEqual(b.cover?.absoluteString, "https://example.org/a.jpg/600x600bb.png")
+        XCTAssertEqual(b.trackViewUrl?.host(), "books.apple.com")
+        XCTAssertEqual(try BuchCharts.lies(Data(#"{"feed":{"entry":\#(eintrag)}}"#.utf8)).count, 1)   // nur ein Eintrag: keine Liste
+        XCTAssertEqual(try BuchCharts.lies(Data(#"{"feed":{}}"#.utf8)).count, 0)
+        XCTAssertEqual(BuchCharts.adresse(.krimi, land: "DE")?.absoluteString, "https://itunes.apple.com/de/rss/toppaidebooks/limit=100/genre=9032/json")
+    }
+
+    func testNeueBuecher() throws {
+        let heute = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-26T12:00:00Z"))
+        let tage = ["2026-11-20", "2026-12-24", "2027-01-05", "2026-08-01"]   // letzter Monat, vorgestern, Vorbestellung, alt
+        var liste = tage.enumerated().map { KatalogBuch(trackId: $0.offset, trackName: "B", releaseDate: $0.element + "T00:00:00-07:00") }
+        liste.append(KatalogBuch(trackId: 9, trackName: "ohne Datum"))
+        XCTAssertEqual(BuchCharts.neue(liste, heute: heute).map(\.id), [1, 0])
+    }
+
     func testWunschAenderungen() {
         let a = Wunschliste.aenderungen(liste: [1, 2], gesendet: [2, 3], senden: true)
         XCTAssertEqual(a.hinzu, [1])

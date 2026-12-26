@@ -102,6 +102,16 @@
         }
       }
     },
+    "Alle Genres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All genres"
+          }
+        }
+      }
+    },
     "Alle löschen": {
       "localizations": {
         "en": {
@@ -282,6 +292,16 @@
         }
       }
     },
+    "Auswahl": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selection"
+          }
+        }
+      }
+    },
     "Automatisch": {
       "localizations": {
         "en": {
@@ -308,6 +328,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Used"
+          }
+        }
+      }
+    },
+    "Belletristik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiction"
           }
         }
       }
@@ -352,6 +382,26 @@
         }
       }
     },
+    "Bestseller": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestsellers"
+          }
+        }
+      }
+    },
+    "Bestseller von Apple Books": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Books bestsellers"
+          }
+        }
+      }
+    },
     "Bibliotheken": {
       "localizations": {
         "en": {
@@ -368,6 +418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Assign libraries"
+          }
+        }
+      }
+    },
+    "Biografien": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biographies"
           }
         }
       }
@@ -422,6 +482,16 @@
         }
       }
     },
+    "Bücher aus den Bestsellern von Apple Books, erschienen in den letzten 60 Tagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Books bestsellers released in the last 60 days"
+          }
+        }
+      }
+    },
     "Bücher finden": {
       "localizations": {
         "en": {
@@ -432,12 +502,32 @@
         }
       }
     },
+    "Bücher stöbern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse books"
+          }
+        }
+      }
+    },
     "Comic (links → rechts)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Comic (left → right)"
+          }
+        }
+      }
+    },
+    "Comics und Graphic Novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comics & Graphic Novels"
           }
         }
       }
@@ -652,6 +742,16 @@
         }
       }
     },
+    "Genre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genre"
+          }
+        }
+      }
+    },
     "Gerät wird angemeldet …": {
       "localizations": {
         "en": {
@@ -662,12 +762,32 @@
         }
       }
     },
+    "Geschichte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      }
+    },
     "Gesendet": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sent"
+          }
+        }
+      }
+    },
+    "Gesundheit und Körper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health & Body"
           }
         }
       }
@@ -688,6 +808,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Light"
+          }
+        }
+      }
+    },
+    "Hier gibt es gerade nichts Neues.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing new here right now."
           }
         }
       }
@@ -748,6 +878,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contents"
+          }
+        }
+      }
+    },
+    "Jugendbücher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Young Adult"
           }
         }
       }
@@ -832,6 +972,26 @@
         }
       }
     },
+    "Kinderbücher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children's Books"
+          }
+        }
+      }
+    },
+    "Kochen und Genuss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food & Cooking"
+          }
+        }
+      }
+    },
     "Konten": {
       "localizations": {
         "en": {
@@ -848,6 +1008,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add account"
+          }
+        }
+      }
+    },
+    "Krimis und Thriller": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mysteries & Thrillers"
           }
         }
       }
@@ -908,6 +1078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reader per library"
+          }
+        }
+      }
+    },
+    "Liebesromane": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Romance"
           }
         }
       }
@@ -988,6 +1168,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Neu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
           }
         }
       }
@@ -1108,6 +1298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mark libraries as private in the top right menu."
+          }
+        }
+      }
+    },
+    "Oder entdecke neue Bücher für deine Wunschliste.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or discover new books for your wish list."
           }
         }
       }
@@ -1272,6 +1472,16 @@
         }
       }
     },
+    "Sachbücher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nonfiction"
+          }
+        }
+      }
+    },
     "Schließen": {
       "localizations": {
         "en": {
@@ -1288,6 +1498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Font"
+          }
+        }
+      }
+    },
+    "Science-Fiction und Fantasy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sci-Fi & Fantasy"
           }
         }
       }
@@ -1468,16 +1688,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Title or author"
-          }
-        }
-      }
-    },
-    "Titel oder Autor eingeben": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter a title or author"
           }
         }
       }

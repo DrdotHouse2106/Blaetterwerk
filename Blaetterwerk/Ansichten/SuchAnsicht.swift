@@ -20,7 +20,16 @@ struct SuchAnsicht: View {
             }
         }
         .overlay {
-            if text.isEmpty { ContentUnavailableView("Reihen suchen", systemImage: "magnifyingglass") }
+            if text.isEmpty {
+                ContentUnavailableView {
+                    Label("Reihen suchen", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Oder entdecke neue Bücher für deine Wunschliste.")
+                } actions: {
+                    NavigationLink(value: BuchZiel.katalog("")) { Label("Bücher stöbern", systemImage: "books.vertical") }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
             else if treffer.isEmpty { ContentUnavailableView.search(text: text) }
         }
         .safeAreaInset(edge: .bottom) {

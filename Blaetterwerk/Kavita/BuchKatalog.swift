@@ -69,6 +69,105 @@ enum BuchKatalog {
     }
 }
 
+/// Stöbern ohne Suchbegriff: Bestseller von Apple Books, gesamt oder je Genre (öffentliche Chartlisten, ohne Anmeldung).
+enum BuchCharts {
+    enum Genre: Int, CaseIterable, Identifiable {
+        case alle = 0, belletristik = 9031, krimi = 9032, fantasy = 9020, liebe = 9003, biografie = 9008, sachbuch = 9002,
+             geschichte = 9015, gesundheit = 9025, kochen = 9028, jugend = 11165, kinder = 9010, comic = 9026
+
+        var id: Int { rawValue }
+        var name: String {
+            switch self {
+            case .alle: String(localized: "Alle Genres")
+            case .belletristik: String(localized: "Belletristik")
+            case .krimi: String(localized: "Krimis und Thriller")
+            case .fantasy: String(localized: "Science-Fiction und Fantasy")
+            case .liebe: String(localized: "Liebesromane")
+            case .biografie: String(localized: "Biografien")
+            case .sachbuch: String(localized: "Sachbücher")
+            case .geschichte: String(localized: "Geschichte")
+            case .gesundheit: String(localized: "Gesundheit und Körper")
+            case .kochen: String(localized: "Kochen und Genuss")
+            case .jugend: String(localized: "Jugendbücher")
+            case .kinder: String(localized: "Kinderbücher")
+            case .comic: String(localized: "Comics und Graphic Novels")
+            }
+        }
+    }
+
+    private struct Text: Decodable { var label: String }
+    private struct Link: Decodable {
+        struct Angaben: Decodable { var href: String? }
+        var attributes: Angaben
+    }
+    private struct Kennung: Decodable {
+        struct Angaben: Decodable {
+            var id: String
+            enum CodingKeys: String, CodingKey { case id = "im:id" }
+        }
+        var attributes: Angaben
+    }
+    private struct Eintrag: Decodable {
+        var name: Text, id: Kennung
+        var autor, preis, datum, summary: Text?
+        var bilder: [Text]?
+        var link: EinsOderViele<Link>?
+        enum CodingKeys: String, CodingKey {
+            case name = "im:name", autor = "im:artist", preis = "im:price", datum = "im:releaseDate", bilder = "im:image"
+            case id, summary, link
+        }
+
+        var buch: KatalogBuch? {
+            guard let nr = Int(id.attributes.id) else { return nil }
+            // Adresse wie in der Suche, damit KatalogBuch.cover die große Fassung findet
+            let bild = bilder?.last?.label.replacingOccurrences(of: #"/\d+x\d+bb\."#, with: "/100x100bb.", options: .regularExpression)
+            return KatalogBuch(trackId: nr, trackName: name.label, artistName: autor?.label, artworkUrl100: bild.flatMap(URL.init(string:)),
+                               trackViewUrl: link?.werte.compactMap(\.attributes.href).first.flatMap(URL.init(string:)),
+                               releaseDate: datum?.label, formattedPrice: preis?.label, description: summary?.label)
+        }
+    }
+    /// Apple liefert bei nur einem Eintrag das Objekt selbst statt einer Liste.
+    private struct EinsOderViele<T: Decodable>: Decodable {
+        var werte: [T]
+        init(from decoder: Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            if let liste = try? c.decode([T].self) { werte = liste } else { werte = [try c.decode(T.self)] }
+        }
+    }
+    private struct Antwort: Decodable {
+        struct Feed: Decodable { var entry: EinsOderViele<Eintrag>? }
+        var feed: Feed
+    }
+
+    static func adresse(_ genre: Genre, land: String) -> URL? {
+        let teil = genre == .alle ? "" : "/genre=\(genre.rawValue)"
+        return URL(string: "https://itunes.apple.com/\(land.lowercased())/rss/toppaidebooks/limit=100\(teil)/json")
+    }
+
+    static func lies(_ daten: Data) throws -> [KatalogBuch] {
+        try JSONDecoder().decode(Antwort.self, from: daten).feed.entry?.werte.compactMap(\.buch) ?? []
+    }
+
+    static func lade(_ genre: Genre) async throws -> [KatalogBuch] {
+        guard let url = adresse(genre, land: Locale.current.region?.identifier ?? "DE") else { return [] }
+        let (daten, antwort) = try await URLSession.shared.data(from: url)
+        let code = (antwort as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw KavitaFehler.http(code, "Apple Books") }
+        return try lies(daten)
+    }
+
+    /// Eine Liste der Neuerscheinungen bietet Apple nicht an: Bücher der Charts aus den letzten 60 Tagen, neueste zuerst.
+    static func neue(_ buecher: [KatalogBuch], heute: Date = .now) -> [KatalogBuch] {
+        let tag = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        let bis = heute.formatted(tag), ab = heute.addingTimeInterval(-60 * 86_400).formatted(tag)
+        return buecher.filter { b in
+            guard let d = b.releaseDate?.prefix(10) else { return false }
+            return d >= ab && d <= bis
+        }
+        .sorted { ($0.releaseDate ?? "").prefix(10) > ($1.releaseDate ?? "").prefix(10) }
+    }
+}
+
 /// Persönliche Merkliste für Bücher. Bleibt auf dem Gerät, außer der Nutzer schaltet das Senden an den eigenen Dienst ein.
 @MainActor @Observable
 final class Wunschliste {
