@@ -45,6 +45,38 @@ enum BuchKatalog {
         return Ergebnis(buecher: [], ungenau: false)
     }
 
+    /// „Reihe (Manga) Vol. 3“ → („Reihe (Manga)“, 3), „Reihe 12“ → („Reihe“, 12); ohne Bandnummer nil.
+    static func band(_ titel: String) -> (reihe: String, nummer: Int)? {
+        let muster = [#"(?i)^(.+?)[\s,:(–-]*\b(?:vol(?:ume)?|band|bd)\b[\s.]*0*(\d{1,3})\b(.*)$"#, #"^(.+?)[\s,:–-]+0*(\d{1,3})()$"#]
+        for m in muster {
+            guard let regex = try? NSRegularExpression(pattern: m),
+                  let t = regex.firstMatch(in: titel, range: NSRange(titel.startIndex..., in: titel)),
+                  let vorn = Range(t.range(at: 1), in: titel), let zahl = Range(t.range(at: 2), in: titel),
+                  let hinten = Range(t.range(at: 3), in: titel), let nummer = Int(titel[zahl]) else { continue }
+            // Manga und Light Novel derselben Reihe bleiben getrennt, auch bei „Reihe, Vol. 3 (light novel)“
+            let rest = titel[hinten].lowercased()
+            let art = rest.contains("light novel") ? " (light novel)" : rest.contains("manga") ? " (manga)" : ""
+            return (titel[vorn].lowercased().trimmingCharacters(in: .whitespaces) + art, nummer)
+        }
+        return nil
+    }
+
+    /// Bände einer Reihe zusammen und in ihrer Reihenfolge. Die Reihen selbst bleiben nach Apples Relevanz geordnet.
+    static func nachReihen(_ buecher: [KatalogBuch]) -> [KatalogBuch] {
+        var gruppen: [(schluessel: String, buecher: [(band: Int, buch: KatalogBuch)])] = []
+        for b in buecher {
+            let angabe = band(b.trackName)
+            let schluessel = angabe?.reihe ?? "einzeln \(b.id)"
+            let eintrag = (band: angabe?.nummer ?? 0, buch: b)
+            if let i = gruppen.firstIndex(where: { $0.schluessel == schluessel }) {
+                gruppen[i].buecher.append(eintrag)
+            } else {
+                gruppen.append((schluessel, [eintrag]))
+            }
+        }
+        return gruppen.flatMap { g in g.buecher.sorted { $0.band < $1.band }.map(\.buch) }
+    }
+
     /// Alle Fassungen mit einem Wort weniger, längste zuerst; höchstens vier, um den Dienst nicht zu überlasten.
     static func ohneEinWort(_ text: String) -> [String] {
         let w = text.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -56,7 +88,7 @@ enum BuchKatalog {
     static func adresse(_ text: String, land: String) -> URL? {
         var teile = URLComponents(string: "https://itunes.apple.com/search")
         teile?.queryItems = [URLQueryItem(name: "term", value: text), URLQueryItem(name: "media", value: "ebook"),
-                             URLQueryItem(name: "country", value: land), URLQueryItem(name: "limit", value: "40")]
+                             URLQueryItem(name: "country", value: land), URLQueryItem(name: "limit", value: "100")]
         return teile?.url
     }
 
@@ -65,7 +97,7 @@ enum BuchKatalog {
         let (daten, antwort) = try await URLSession.shared.data(from: url)
         let code = (antwort as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else { throw KavitaFehler.http(code, "Apple Books") }
-        return try JSONDecoder().decode(Antwort.self, from: daten).results
+        return nachReihen(try JSONDecoder().decode(Antwort.self, from: daten).results)
     }
 }
 

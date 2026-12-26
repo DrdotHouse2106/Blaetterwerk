@@ -53,7 +53,7 @@ struct KatalogAnsicht: View {
         List {
             if let e = ergebnis, !e.buecher.isEmpty {
                 Section {
-                    ForEach(e.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b) } }
+                    ForEach(e.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, herzKnopf: true) } }
                 } header: {
                     if e.ungenau { Text("Keine genauen Treffer. Ähnliche Bücher:").textCase(nil) }
                 } footer: {

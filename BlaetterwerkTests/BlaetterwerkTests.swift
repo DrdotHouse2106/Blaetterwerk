@@ -224,6 +224,19 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(BuchKatalog.adresse("a&b c", land: "DE")?.query(percentEncoded: true)?.contains("a%26b"), true)
     }
 
+    func testBaendeSortieren() {
+        let namen = ["Ritter (Light Novel) Vol. 3", "Ritter (Manga) Vol. 2", "Ritter (Light Novel) Vol. 10", "Ein Einzelband",
+                     "Ritter (Manga) Vol. 1", "Ritter (Light Novel) Vol. 1"]
+        let sortiert = BuchKatalog.nachReihen(namen.enumerated().map { KatalogBuch(trackId: $0.offset, trackName: $0.element) })
+        XCTAssertEqual(sortiert.map(\.trackName), ["Ritter (Light Novel) Vol. 1", "Ritter (Light Novel) Vol. 3", "Ritter (Light Novel) Vol. 10",
+                                                   "Ritter (Manga) Vol. 1", "Ritter (Manga) Vol. 2", "Ein Einzelband"])
+        XCTAssertEqual(BuchKatalog.band("Burg, Band 05")?.nummer, 5)
+        XCTAssertEqual(BuchKatalog.band("Burg, Band 05")?.reihe, "burg")
+        XCTAssertEqual(BuchKatalog.band("Burg 12")?.nummer, 12)
+        XCTAssertEqual(BuchKatalog.band("Burg, Vol. 3 (light novel)")?.reihe, "burg (light novel)")
+        XCTAssertNil(BuchKatalog.band("Ein Einzelband"))
+    }
+
     func testBuchCharts() throws {
         let eintrag = #"{"im:name":{"label":"Neues Buch"},"im:artist":{"label":"A. Autorin"},"im:price":{"label":"9,99 €"},"im:image":[{"label":"https://example.org/a.jpg/0x55bb.png"},{"label":"https://example.org/a.jpg/0x170bb.png"}],"summary":{"label":"Text"},"link":{"attributes":{"href":"https://books.apple.com/de/book/id6494989923"}},"id":{"label":"x","attributes":{"im:id":"6494989923"}},"im:releaseDate":{"label":"2026-12-20T00:00:00-07:00"}}"#
         let b = try XCTUnwrap(BuchCharts.lies(Data(#"{"feed":{"entry":[\#(eintrag)]}}"#.utf8)).first)
