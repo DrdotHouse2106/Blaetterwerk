@@ -12,7 +12,7 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
 - **Privat:** Bibliotheken lassen sich als privat markieren. Sie erscheinen dann nur im Bereich „Privat“ hinter Face ID bzw. Gerätecode, nicht auf der Startseite, in der Suche oder der Offline-Liste. Mitteilungen dazu kommen ohne Titel.
 - **Bibliothek:** Cover im Raster, Suche, Sortierung (Name, hinzugefügt, neuestes Kapitel, zuletzt gelesen), Filter (ungelesen, angefangen, gelesen).
 - **Reihe:** Bände, Kapitel und Specials mit Lesestand, als gelesen/ungelesen markieren. Reihen, die nur aus Einzelheften bestehen (Zeitungen, Zeitschriften), zeigen „Ausgaben“, neueste zuerst; Datum oder Nummer kommen aus dem Titel („… TT.MM.JJJJ“, „… MM.JJJJ“, „… MM-MM.JJJJ“, „… Nr. N-JJJJ“).
-- **Bücher finden und merken:** Fehlt etwas in der eigenen Bibliothek, sucht die App im öffentlichen Katalog von Apple Books, mit Titelbild, Beschreibung und Link zum Kauf. Mit dem Herz kommt ein Buch auf die Wunschliste, die nur auf dem Gerät liegt.
+- **Bücher finden und merken:** Fehlt etwas in der eigenen Bibliothek, sucht die App im öffentlichen Katalog von Apple Books, mit Titelbild, Beschreibung und Link zum Kauf. Mit dem Herz kommt ein Buch auf die Wunschliste. Sie liegt auf dem Gerät und lässt sich auf Wunsch an den eigenen Mitteilungsdienst senden, als Einkaufsliste für alle auf dem Server (`POST /blaetterwerk/wuensche`). Taucht das Buch in Kavita auf, kommt eine Mitteilung.
 - **Leser** passend zum Inhalt, pro Bibliothek und pro Reihe umstellbar:
   - **Webtoon:** endlos von oben nach unten, ohne Ränder und Lücken; die nächsten Bilder werden vorgeladen.
   - **Manga:** seitenweise von rechts nach links, im Querformat Doppelseiten.

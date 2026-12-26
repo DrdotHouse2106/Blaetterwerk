@@ -42,6 +42,16 @@
         }
       }
     },
+    "Abgelehnt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declined"
+          }
+        }
+      }
+    },
     "Abmelden": {
       "localizations": {
         "en": {
@@ -148,6 +158,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mark as unread"
+          }
+        }
+      }
+    },
+    "An meinen Server senden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to my server"
           }
         }
       }
@@ -462,6 +482,16 @@
         }
       }
     },
+    "Deine Wünsche erscheinen beim Betreiber deines Mitteilungsdienstes mit deinem Benutzernamen. Er entscheidet, was gekauft wird.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your wishes appear to the operator of your notification service together with your user name. They decide what to buy."
+          }
+        }
+      }
+    },
     "Der Kauf wartet noch auf eine Freigabe.": {
       "localizations": {
         "en": {
@@ -632,6 +662,16 @@
         }
       }
     },
+    "Gesendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent"
+          }
+        }
+      }
+    },
     "Gilt für Bilder (CBZ, Bilder, Comics). PDF und EPUB öffnen immer im passenden Leser. Pro Reihe lässt sich der Leser zusätzlich im Menü der Reihe umstellen.": {
       "localizations": {
         "en": {
@@ -678,6 +718,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View in Apple Books"
+          }
+        }
+      }
+    },
+    "In deiner Bibliothek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your library"
           }
         }
       }
@@ -998,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No wishes yet"
+          }
+        }
+      }
+    },
+    "Noch nicht gesendet. Das wird nachgeholt, sobald dein Mitteilungsdienst erreichbar ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sent yet. This will be retried when your notification service is reachable."
           }
         }
       }

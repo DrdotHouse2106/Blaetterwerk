@@ -65,13 +65,22 @@ struct KatalogAnsicht: View {
 }
 
 struct WunschlisteAnsicht: View {
+    @Environment(AppZustand.self) private var zustand
     @State private var liste = Wunschliste.shared
 
     var body: some View {
         List {
             ForEach(liste.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, markiert: false) } }
                 .onDelete { liste.entferne($0) }
+            if !liste.buecher.isEmpty, Mitteilungen.shared.aktiv, !zustand.istDemo {
+                Section {
+                    Toggle("An meinen Server senden", isOn: Binding(get: { liste.senden }, set: { an in Task { await liste.setzeSenden(an) } }))
+                } footer: {
+                    Text(liste.hinweis ?? String(localized: "Deine Wünsche erscheinen beim Betreiber deines Mitteilungsdienstes mit deinem Benutzernamen. Er entscheidet, was gekauft wird."))
+                }
+            }
         }
+        .task { await liste.abgleichen() }
         .overlay {
             if liste.buecher.isEmpty {
                 ContentUnavailableView("Noch keine Wünsche", systemImage: "heart",
@@ -96,6 +105,14 @@ private struct BuchZeile: View {
                 Text(buch.trackName).lineLimit(2)
                 Text([buch.artistName, buch.jahr].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
+                if !markiert {
+                    switch Wunschliste.shared.stand[buch.id] {
+                    case "da": Label("In deiner Bibliothek", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green)
+                    case "abgelehnt": Label("Abgelehnt", systemImage: "xmark.circle").font(.caption).foregroundStyle(.secondary)
+                    case "offen": Label("Gesendet", systemImage: "paperplane").font(.caption).foregroundStyle(.secondary)
+                    default: EmptyView()
+                    }
+                }
             }
             Spacer(minLength: 0)
             if markiert, Wunschliste.shared.enthaelt(buch) {

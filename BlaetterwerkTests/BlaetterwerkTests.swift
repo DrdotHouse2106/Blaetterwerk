@@ -224,6 +224,15 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(BuchKatalog.adresse("a&b c", land: "DE")?.query(percentEncoded: true)?.contains("a%26b"), true)
     }
 
+    func testWunschAenderungen() {
+        let a = Wunschliste.aenderungen(liste: [1, 2], gesendet: [2, 3], senden: true)
+        XCTAssertEqual(a.hinzu, [1])
+        XCTAssertEqual(a.weg, [3])
+        let aus = Wunschliste.aenderungen(liste: [1, 2], gesendet: [2, 3], senden: false)
+        XCTAssertEqual(aus.hinzu, [])
+        XCTAssertEqual(aus.weg, [2, 3])          // Ausschalten nimmt alles zurück
+    }
+
     @MainActor func testWunschliste() throws {
         let name = "test.\(UUID().uuidString)"
         let ablage = try XCTUnwrap(UserDefaults(suiteName: name))

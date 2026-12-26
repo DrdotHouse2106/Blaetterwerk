@@ -134,6 +134,26 @@ final class Mitteilungen {
         return zugestimmt || altinstallation ? true : nil
     }
 
+    /// Wunschliste mit dem Dienst abgleichen, nur mit dem Gerätegeheimnis (nie mit dem Kavita-Schlüssel).
+    /// Liefert den Stand der eigenen Wünsche.
+    func sendeWuensche(hinzu: [[String: Any]], weg: [Int]) async throws -> [Int: String] {
+        guard aktiv, let geheimnis, let basis = dienst else { throw URLError(.userAuthenticationRequired) }
+        var a = URLRequest(url: basis.appending(path: "blaetterwerk/wuensche"))
+        a.httpMethod = "POST"
+        a.timeoutInterval = 15
+        a.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        a.setValue(geheimnis, forHTTPHeaderField: "x-geraet")
+        a.httpBody = try JSONSerialization.data(withJSONObject: ["hinzu": hinzu, "weg": weg] as [String: Any])
+        let (d, antwort) = try await URLSession.shared.data(for: a)
+        guard (antwort as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        struct Antwort: Decodable {
+            struct Wunsch: Decodable { let id: Int; let status: String }
+            let wuensche: [Wunsch]
+        }
+        let liste = try JSONDecoder().decode(Antwort.self, from: d).wuensche
+        return Dictionary(liste.map { ($0.id, $0.status) }, uniquingKeysWith: { a, _ in a })
+    }
+
     private func vergessen() {
         geheimnis = nil
         for k in ["mitteilungen.stand", "mitteilungen.konto", "mitteilungen.benutzer"] { ablage.removeObject(forKey: k) }
