@@ -163,6 +163,18 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertNil(wert6)
     }
 
+    @MainActor func testPDFLaedtNachSchliessenWeiter() async throws {
+        let ziel = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: ziel) }
+        let quelle = demo.pdfURL(kapitel: 401)
+        let leser = Task { try await PDFLader.shared.lade(von: quelle, nach: ziel) }
+        await Task.yield()
+        leser.cancel()                                    // Leser geschlossen
+        try? await leser.value
+        XCTAssertNotNil(PDFDocument(url: ziel))
+        XCTAssertNil(PDFLader.shared.anteil[ziel])
+    }
+
     func testDemoFolgen() async throws {
         let c = demo
         try await c.setzeFolgen(4, true)

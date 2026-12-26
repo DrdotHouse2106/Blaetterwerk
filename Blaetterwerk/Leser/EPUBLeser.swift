@@ -65,6 +65,7 @@ struct EPUBLeser: View {
                 ProgressView()
             }
         }
+        .onChange(of: html == nil, initial: true) { _, fehlt in z.inhaltFehlt = fehlt }
         .overlay(alignment: .bottom) {
             if z.leistenSichtbar {
                 HStack(spacing: 24) {

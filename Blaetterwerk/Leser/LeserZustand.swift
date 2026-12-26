@@ -15,6 +15,8 @@ final class LeserZustand {
     private(set) var bereit = false
     var seite = 0
     var leistenSichtbar = false
+    /// Der Leser zeigt noch keinen Inhalt (lädt oder Fehler). Tippen geht dann nicht, die obere Leiste muss von selbst kommen.
+    var inhaltFehlt = false
     /// Sprungziel (Schieberegler, Inhaltsverzeichnis); die Leser reagieren darauf.
     private(set) var sprung: Int?
     private(set) var naechstes: Int?
@@ -40,6 +42,7 @@ final class LeserZustand {
     func laden(bibliotheken: [Bibliothek], modusVorgabe: LeserModus? = nil) async {
         bereit = false
         fehler = nil
+        inhaltFehlt = false
         naechstes = nil
         let lokal = Downloads.shared.eintraege[kapitel]
         if let l = lokal?.info {

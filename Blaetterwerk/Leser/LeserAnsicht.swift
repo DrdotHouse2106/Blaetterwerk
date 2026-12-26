@@ -6,6 +6,11 @@ struct LeserAnsicht: View {
     @Environment(\.dismiss) private var schliessen
     @Environment(\.scenePhase) private var phase
     @State private var z: LeserZustand
+    /// Laden dauert spürbar: obere Leiste mit „Schließen“ von selbst zeigen (kurzes Laden soll nicht flackern)
+    @State private var wartetLange = false
+
+    private var wartet: Bool { z.fehler == nil && (!z.bereit || z.inhaltFehlt) }
+    private var obenSichtbar: Bool { z.leistenSichtbar || (wartet && wartetLange) }
 
     init(auftrag: LeseAuftrag, client: KavitaClient?) {
         _z = State(initialValue: LeserZustand(client: client, auftrag: auftrag))
@@ -26,13 +31,18 @@ struct LeserAnsicht: View {
                 inhalt.id("\(z.kapitel)-\(z.modus.rawValue)")
             }
         }
-        .overlay(alignment: .top) { if z.leistenSichtbar { obereLeiste } }
+        .overlay(alignment: .top) { if obenSichtbar { obereLeiste } }
         .overlay(alignment: .bottom) { if z.leistenSichtbar && z.bereit && z.modus != .pdf { untereLeiste } }
         // Der Leser liegt über der Hauptansicht: auch hier im App-Umschalter nichts Privates zeigen
         .overlay { if app.privatOffen && phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
-        .animation(.easeInOut(duration: 0.2), value: z.leistenSichtbar)
-        .statusBarHidden(!z.leistenSichtbar)
-        .persistentSystemOverlays(z.leistenSichtbar ? .automatic : .hidden)
+        .animation(.easeInOut(duration: 0.2), value: obenSichtbar)
+        .statusBarHidden(!obenSichtbar)
+        .persistentSystemOverlays(obenSichtbar ? .automatic : .hidden)
+        .task(id: wartet) {
+            wartetLange = false
+            guard wartet, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+            wartetLange = true
+        }
         .task { await z.laden(bibliotheken: app.bibliotheken) }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; z.abschliessen() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -52,6 +62,7 @@ struct LeserAnsicht: View {
             Button { schliessen() } label: {
                 Image(systemName: "xmark").font(.headline).frame(width: 36, height: 36)
             }
+            .accessibilityLabel("Schließen")
             VStack(alignment: .leading, spacing: 0) {
                 Text(z.titel).font(.headline).lineLimit(1)
                 if let i = z.info, let t = i.title, !t.isEmpty, t != z.titel {

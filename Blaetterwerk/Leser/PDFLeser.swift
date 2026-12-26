@@ -10,6 +10,7 @@ struct PDFLeser: View {
     @State private var inhaltZeigen = false
     @State private var ziel: PDFPage?
     @State private var notizen: NotizSteuerung?
+    @State private var datei: URL?
 
     var body: some View {
         GeometryReader { g in
@@ -28,10 +29,11 @@ struct PDFLeser: View {
                     ContentUnavailableView("PDF lässt sich nicht laden", systemImage: "doc.questionmark", description: Text(fehler))
                         .foregroundStyle(.white)
                 } else {
-                    ProgressView("PDF wird geladen …").tint(.white).foregroundStyle(.white)
+                    ladeAnzeige
                 }
             }
         }
+        .onChange(of: dokument == nil, initial: true) { _, fehlt in z.inhaltFehlt = fehlt }
         .overlay(alignment: .bottom) {
             if let n = notizen, n.aktiv {
                 NotizLeiste(n: n).padding(.bottom, 24)
@@ -80,9 +82,27 @@ struct PDFLeser: View {
         }
     }
 
+    private var ladeAnzeige: some View {
+        VStack(spacing: 12) {
+            if let a = datei.flatMap({ PDFLader.shared.anteil[$0] }), a > 0 {
+                ProgressView(value: min(a, 1)) { Text("PDF wird geladen …") } currentValueLabel: {
+                    Text(min(a, 1), format: .percent.precision(.fractionLength(0))).foregroundStyle(.white.opacity(0.7))
+                }
+                .frame(maxWidth: 240)
+            } else {
+                ProgressView("PDF wird geladen …")
+            }
+            if datei != nil {
+                Text("Du kannst zurückgehen, das PDF lädt weiter.").font(.caption).opacity(0.7)
+            }
+        }
+        .tint(.white).foregroundStyle(.white)
+    }
+
     private func laden() async {
         if let lokal = Downloads.shared.lokalesPDF(z.kapitel) {
             dokument = PDFDocument(url: lokal)
+            if dokument == nil { fehler = String(localized: "Die Datei ist kein lesbares PDF.") }
             return
         }
         guard let c = z.client else { fehler = String(localized: "Kein Server verbunden."); return }
@@ -93,17 +113,57 @@ struct PDFLeser: View {
             return
         }
         do {
-            let (tmp, antwort) = try await KavitaClient.sitzung.download(from: c.pdfURL(kapitel: z.kapitel))
+            datei = ziel
+            try await PDFLader.shared.lade(von: c.pdfURL(kapitel: z.kapitel), nach: ziel)
+            guard !Task.isCancelled else { return }   // Leser inzwischen geschlossen
+            dokument = PDFDocument(url: ziel)
+            if dokument == nil { fehler = String(localized: "Die Datei ist kein lesbares PDF.") }
+        } catch {
+            fehler = error.localizedDescription
+        }
+    }
+}
+
+/// Lädt PDFs unabhängig vom Leser: Schließt man ihn, lädt die Datei weiter und ist beim nächsten Öffnen da.
+@MainActor @Observable
+final class PDFLader {
+    static let shared = PDFLader()
+
+    /// Fortschritt 0…1 je Zieldatei; fehlt, solange die Größe nicht bekannt ist.
+    private(set) var anteil: [URL: Double] = [:]
+    private var laufend: [URL: Task<Void, Error>] = [:]
+
+    func lade(von quelle: URL, nach ziel: URL) async throws {
+        if let t = laufend[ziel] { return try await t.value }
+        let t = Task {
+            defer { laufend[ziel] = nil; anteil[ziel] = nil }
+            let melder = Fortschritt { wert in Task { @MainActor in PDFLader.shared.melde(ziel, wert) } }
+            let (tmp, antwort) = try await KavitaClient.sitzung.download(from: quelle, delegate: melder)
             guard let h = antwort as? HTTPURLResponse, (200..<300).contains(h.statusCode) else {
                 throw KavitaFehler.http((antwort as? HTTPURLResponse)?.statusCode ?? 0, "PDF")
             }
             try? FileManager.default.removeItem(at: ziel)
             try FileManager.default.moveItem(at: tmp, to: ziel)
             PDFZwischenspeicher.aufraeumen()
-            dokument = PDFDocument(url: ziel)
-            if dokument == nil { fehler = String(localized: "Die Datei ist kein lesbares PDF.") }
-        } catch {
-            fehler = error.localizedDescription
+        }
+        laufend[ziel] = t
+        try await t.value
+    }
+
+    private func melde(_ ziel: URL, _ wert: Double) {
+        guard laufend[ziel] != nil, wert - (anteil[ziel] ?? 0) >= 0.01 else { return }
+        anteil[ziel] = wert
+    }
+
+    private final class Fortschritt: NSObject, URLSessionTaskDelegate {
+        private let melden: @Sendable (Double) -> Void
+        private var beobachter: NSKeyValueObservation?
+
+        init(melden: @escaping @Sendable (Double) -> Void) { self.melden = melden }
+
+        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+            let melden = melden
+            beobachter = task.progress.observe(\.fractionCompleted) { p, _ in melden(p.fractionCompleted) }
         }
     }
 }

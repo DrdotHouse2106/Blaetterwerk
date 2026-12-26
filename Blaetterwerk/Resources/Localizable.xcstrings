@@ -462,6 +462,16 @@
         }
       }
     },
+    "Du kannst zurückgehen, das PDF lädt weiter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can go back, the PDF keeps loading."
+          }
+        }
+      }
+    },
     "Dunkel": {
       "localizations": {
         "en": {
