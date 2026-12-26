@@ -21,7 +21,9 @@ struct BibliotheksAnsicht: View {
             LazyVGrid(columns: spalten, spacing: 18) {
                 ForEach(reihen) { r in
                     NavigationLink(value: r) {
-                        CoverKachel(url: zustand.client?.coverURL(reihe: r.id), titel: r.titel, fortschritt: r.fortschritt)
+                        ReihenCover(id: r.id, format: r.format) {
+                            CoverKachel(url: $0, titel: r.titel, fortschritt: r.fortschritt)
+                        }
                     }
                     .buttonStyle(.plain)
                     .onAppear { if r.id == reihen.last?.id { Task { await nachladen() } } }

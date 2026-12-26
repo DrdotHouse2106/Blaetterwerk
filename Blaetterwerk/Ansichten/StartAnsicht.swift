@@ -135,7 +135,9 @@ struct Leiste<Extra: View>: View {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(reihen) { r in
                         NavigationLink(value: r) {
-                            CoverKachel(url: zustand.client?.coverURL(reihe: r.id), titel: r.titel, fortschritt: r.fortschritt)
+                            ReihenCover(id: r.id, format: r.format) {
+                                CoverKachel(url: $0, titel: r.titel, fortschritt: r.fortschritt)
+                            }
                                 .frame(width: breite)
                         }
                         .buttonStyle(.plain)

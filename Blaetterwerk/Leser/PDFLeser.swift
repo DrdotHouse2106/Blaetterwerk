@@ -211,6 +211,29 @@ struct PDFGliederung: Identifiable {
     }
 }
 
+/// PDFView, die sich nicht kleiner als Seitengröße zoomen lässt.
+final class BlattPDFView: PDFView {
+    private var gemessen = CGSize.zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != gemessen, bounds.width > 0, bounds.height > 0 else { return }
+        gemessen = bounds.size
+        zoomGrenzen()
+    }
+
+    /// Kleinster Zoom = ganze Seite (bzw. Doppelseite). Nach Drehen und Moduswechsel neu bestimmen.
+    func zoomGrenzen() {
+        let passend = scaleFactorForSizeToFit
+        guard passend > 0, passend.isFinite else { return }
+        let warAngepasst = autoScales || scaleFactor <= minScaleFactor * 1.01
+        minScaleFactor = min(minScaleFactor, passend)     // nie über dem Höchstwert, während dieser sich ändert
+        maxScaleFactor = passend * 6
+        minScaleFactor = passend
+        if warAngepasst || scaleFactor < passend { autoScales = true }
+    }
+}
+
 private struct PDFAnsicht: UIViewRepresentable {
     let dokument: PDFDocument
     let quer: Bool
@@ -224,8 +247,8 @@ private struct PDFAnsicht: UIViewRepresentable {
 
     func makeCoordinator() -> Koordinator { Koordinator() }
 
-    func makeUIView(context: Context) -> PDFView {
-        let v = PDFView()
+    func makeUIView(context: Context) -> BlattPDFView {
+        let v = BlattPDFView()
         v.backgroundColor = .black
         v.displayDirection = .horizontal
         v.displaysPageBreaks = false
@@ -247,7 +270,7 @@ private struct PDFAnsicht: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: PDFView, context: Context) {
+    func updateUIView(_ v: BlattPDFView, context: Context) {
         context.coordinator.tippen = tippen
         if let n = notizen {
             n.verbinde(v)
@@ -264,6 +287,7 @@ private struct PDFAnsicht: UIViewRepresentable {
             v.usePageViewController(!quer)
             v.displayMode = modus
             v.autoScales = true
+            v.zoomGrenzen()
             if let aktuell { v.go(to: aktuell) }
         }
         if let ziel {

@@ -83,6 +83,12 @@ struct ReihenDetail: Codable {
     var chapters: [Kapitel]?
     var volumes: [Band]?
     var libraryType: BibliotheksTyp?
+
+    /// Neueste Ausgabe, wenn die Reihe nur aus Heften mit Datum oder Nummer besteht (Zeitschrift, Zeitung).
+    var neuesteAusgabe: Kapitel? {
+        guard (volumes ?? []).isEmpty, (chapters ?? []).isEmpty else { return nil }
+        return Kapitel.ausgabenSortiert(specials ?? []).first { $0.ausgabenSchluessel != nil }
+    }
 }
 
 struct SeitenMass: Codable, Hashable {
@@ -144,8 +150,9 @@ struct SuchReihe: Codable, Identifiable, Hashable {
     var localizedName: String?
     var libraryId: Int?
     var libraryName: String?
+    var format: MangaFormat?
     var id: Int { seriesId }
-    var alsReihe: Reihe { Reihe(id: seriesId, name: name, localizedName: localizedName, libraryId: libraryId, libraryName: libraryName) }
+    var alsReihe: Reihe { Reihe(id: seriesId, name: name, localizedName: localizedName, format: format, libraryId: libraryId, libraryName: libraryName) }
 }
 
 // Filter für /api/Series/v2 (SeriesFilterV2Dto)

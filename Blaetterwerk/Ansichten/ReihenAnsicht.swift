@@ -17,6 +17,13 @@ struct ReihenAnsicht: View {
         return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + loseKapitel + specials
     }
 
+    /// Zeitschriften: Titelbild der neuesten Ausgabe (Kavita nimmt die älteste). PDF-Reihen warten kurz auf die Details.
+    private var cover: URL? {
+        guard let c = zustand.client else { return nil }
+        if let k = detail?.neuesteAusgabe { return c.coverURL(kapitel: k.id) }
+        return reihe.format == .pdf && detail == nil && fehler == nil ? nil : c.coverURL(reihe: reihe.id)
+    }
+
     /// Kapitel ohne Band. Kavita listet unter „chapters“ auch Kapitel, die schon in einem Band stecken.
     private var loseKapitel: [Kapitel] {
         guard let d = detail else { return [] }
@@ -34,7 +41,7 @@ struct ReihenAnsicht: View {
         List {
             Section {
                 HStack(alignment: .top, spacing: 16) {
-                    NetzBild(url: zustand.client?.coverURL(reihe: reihe.id), breite: 140)
+                    NetzBild(url: cover, breite: 140)
                         .frame(width: 110, height: 165)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                     VStack(alignment: .leading, spacing: 8) {

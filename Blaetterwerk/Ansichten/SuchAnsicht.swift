@@ -9,7 +9,7 @@ struct SuchAnsicht: View {
         List(treffer) { t in
             NavigationLink(value: t.alsReihe) {
                 HStack(spacing: 12) {
-                    NetzBild(url: zustand.client?.coverURL(reihe: t.seriesId), breite: 60)
+                    ReihenCover(id: t.seriesId, format: t.format) { NetzBild(url: $0, breite: 60) }
                         .frame(width: 40, height: 60)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                     VStack(alignment: .leading) {

@@ -175,6 +175,29 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertNil(PDFLader.shared.anteil[ziel])
     }
 
+    @MainActor func testPDFNichtKleinerAlsSeite() throws {
+        let daten = DemoInhalt.pdf(try XCTUnwrap(DemoServer.kapitel.first { $0.id == 401 }))
+        let v = BlattPDFView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        v.document = PDFDocument(data: daten)
+        v.displayMode = .singlePage
+        v.autoScales = true
+        v.layoutIfNeeded()
+        XCTAssertGreaterThan(v.scaleFactorForSizeToFit, 0)
+        XCTAssertEqual(v.minScaleFactor, v.scaleFactorForSizeToFit, accuracy: 0.01)
+        XCTAssertGreaterThan(v.maxScaleFactor, v.minScaleFactor)
+        // Drehen: Grenze passt sich an
+        v.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
+        v.layoutIfNeeded()
+        XCTAssertEqual(v.minScaleFactor, v.scaleFactorForSizeToFit, accuracy: 0.01)
+    }
+
+    func testCoverDerNeuestenAusgabe() async throws {
+        let zeitschrift = try await demo.reihenDetail(4)
+        XCTAssertEqual(zeitschrift.neuesteAusgabe?.id, 402)   // 12.2026, nicht 11.2026
+        let comic = try await demo.reihenDetail(1)
+        XCTAssertNil(comic.neuesteAusgabe)
+    }
+
     func testDemoFolgen() async throws {
         let c = demo
         try await c.setzeFolgen(4, true)

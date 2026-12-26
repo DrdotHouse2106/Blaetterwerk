@@ -92,6 +92,41 @@ struct NetzBild: View {
     }
 }
 
+/// Liefert das Titelbild einer Reihe. Bei Zeitschriften und Zeitungen ist das die neueste Ausgabe;
+/// Kavita zeigt sonst immer die älteste.
+struct ReihenCover<Inhalt: View>: View {
+    @Environment(AppZustand.self) private var zustand
+    let id: Int
+    let format: MangaFormat?
+    @ViewBuilder let inhalt: (URL?) -> Inhalt
+    @State private var ausgabe: URL?
+
+    var body: some View {
+        inhalt(format == .pdf ? ausgabe : zustand.client?.coverURL(reihe: id))
+            .task(id: id) {
+                guard format == .pdf, let c = zustand.client else { return }
+                ausgabe = await AusgabenCover.shared.url(reihe: id, client: c)
+            }
+    }
+}
+
+/// Merkt sich je Reihe für zehn Minuten die neueste Ausgabe, damit Scrollen keine neuen Anfragen auslöst.
+@MainActor
+final class AusgabenCover {
+    static let shared = AusgabenCover()
+    private var gemerkt: [String: (zeit: Date, url: URL)] = [:]
+
+    func url(reihe: Int, client c: KavitaClient) async -> URL {
+        let standard = c.coverURL(reihe: reihe)
+        let schluessel = standard.absoluteString
+        if let g = gemerkt[schluessel], g.zeit.timeIntervalSinceNow > -600 { return g.url }
+        guard let d = try? await c.reihenDetail(reihe) else { return standard }
+        let url = d.neuesteAusgabe.map { c.coverURL(kapitel: $0.id) } ?? standard
+        gemerkt[schluessel] = (.now, url)
+        return url
+    }
+}
+
 /// Cover im Raster (Seitenverhältnis 2:3) mit Titel und Fortschrittsbalken.
 struct CoverKachel: View {
     let url: URL?
