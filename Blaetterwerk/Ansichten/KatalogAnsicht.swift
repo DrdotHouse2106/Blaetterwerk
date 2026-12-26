@@ -1,0 +1,156 @@
+import SwiftUI
+
+enum BuchZiel: Hashable { case katalog(String), wunschliste, buch(KatalogBuch) }
+
+extension View {
+    func buchZiele() -> some View {
+        navigationDestination(for: BuchZiel.self) { ziel in
+            switch ziel {
+            case .katalog(let text): KatalogAnsicht(text: text)
+            case .wunschliste: WunschlisteAnsicht()
+            case .buch(let b): BuchAnsicht(buch: b)
+            }
+        }
+    }
+}
+
+/// Büchersuche außerhalb der eigenen Bibliothek.
+struct KatalogAnsicht: View {
+    @State var text: String
+    @State private var ergebnis: BuchKatalog.Ergebnis?
+    @State private var fehler: String?
+    @State private var laedt = false
+
+    private var begriff: String { text.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        List {
+            if let e = ergebnis, !e.buecher.isEmpty {
+                Section {
+                    ForEach(e.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b) } }
+                } header: {
+                    if e.ungenau { Text("Keine genauen Treffer. Ähnliche Bücher:").textCase(nil) }
+                } footer: {
+                    Text("Katalog: Apple Books")
+                }
+            }
+        }
+        .overlay {
+            if laedt && ergebnis == nil { ProgressView() }
+            else if let fehler { ContentUnavailableView("Suche nicht möglich", systemImage: "wifi.slash", description: Text(fehler)) }
+            else if begriff.count < 2 { ContentUnavailableView("Titel oder Autor eingeben", systemImage: "book") }
+            else if let e = ergebnis, e.buecher.isEmpty { ContentUnavailableView.search(text: begriff) }
+        }
+        .navigationTitle("Bücher finden")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Titel oder Autor")
+        .task(id: begriff) {
+            guard begriff.count >= 2 else { ergebnis = nil; fehler = nil; laedt = false; return }
+            laedt = true
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            do {
+                let e = try await BuchKatalog.suche(begriff)
+                guard !Task.isCancelled else { return }
+                ergebnis = e
+                fehler = nil
+            } catch {
+                guard !Task.isCancelled else { return }
+                ergebnis = nil
+                fehler = error.localizedDescription
+            }
+            laedt = false
+        }
+    }
+}
+
+struct WunschlisteAnsicht: View {
+    @State private var liste = Wunschliste.shared
+
+    var body: some View {
+        List {
+            ForEach(liste.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, markiert: false) } }
+                .onDelete { liste.entferne($0) }
+        }
+        .overlay {
+            if liste.buecher.isEmpty {
+                ContentUnavailableView("Noch keine Wünsche", systemImage: "heart",
+                                       description: Text("Suche ein Buch und merke es mit dem Herz vor."))
+            }
+        }
+        .navigationTitle("Wunschliste")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct BuchZeile: View {
+    let buch: KatalogBuch
+    var markiert = true
+
+    var body: some View {
+        HStack(spacing: 12) {
+            NetzBild(url: buch.cover, breite: 60)
+                .frame(width: 40, height: 60)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(buch.trackName).lineLimit(2)
+                Text([buch.artistName, buch.jahr].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if markiert, Wunschliste.shared.enthaelt(buch) {
+                Image(systemName: "heart.fill").foregroundStyle(.pink).accessibilityLabel("Auf der Wunschliste")
+            }
+        }
+    }
+}
+
+private struct BuchAnsicht: View {
+    @Environment(AppZustand.self) private var zustand
+    let buch: KatalogBuch
+    @State private var liste = Wunschliste.shared
+    @State private var vorhanden: [SuchReihe] = []
+
+    var body: some View {
+        List {
+            Section {
+                HStack(alignment: .top, spacing: 16) {
+                    NetzBild(url: buch.cover, breite: 140, fuellen: false).frame(width: 110, height: 165)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(buch.trackName).font(.headline)
+                        if let a = buch.artistName { Text(a).font(.subheadline).foregroundStyle(.secondary) }
+                        if let j = buch.jahr { Text(j).font(.caption).foregroundStyle(.secondary) }
+                        Button { liste.umschalten(buch) } label: {
+                            Label(liste.enthaelt(buch) ? "Von der Wunschliste nehmen" : "Auf die Wunschliste",
+                                  systemImage: liste.enthaelt(buch) ? "heart.fill" : "heart")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                .listRowBackground(Color.clear)
+            }
+            if !vorhanden.isEmpty {
+                Section("Ähnlich in deiner Bibliothek") {
+                    ForEach(vorhanden) { t in NavigationLink(value: t.alsReihe) { Text(t.alsReihe.titel) } }
+                }
+            }
+            if let u = buch.trackViewUrl {
+                Section {
+                    Link(destination: u) {
+                        LabeledContent { Text(buch.formattedPrice ?? "") } label: { Label("In Apple Books ansehen", systemImage: "cart") }
+                    }
+                }
+            }
+            if !buch.text.isEmpty { Section("Beschreibung") { Text(buch.text) } }
+        }
+        .navigationTitle(buch.trackName)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // Untertitel stören die Suche: nur der Teil vor „:“, „(“ oder „ - “
+            let kurz = buch.trackName.components(separatedBy: CharacterSet(charactersIn: ":(")).first?
+                .components(separatedBy: " - ").first?.trimmingCharacters(in: .whitespaces) ?? ""
+            guard kurz.count >= 2 else { return }
+            vorhanden = Array(((try? await zustand.client?.suche(kurz)) ?? []).filter { !zustand.istPrivat($0.libraryId) }.prefix(5))
+        }
+    }
+}

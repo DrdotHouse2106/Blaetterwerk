@@ -23,8 +23,23 @@ struct SuchAnsicht: View {
             if text.isEmpty { ContentUnavailableView("Reihen suchen", systemImage: "magnifyingglass") }
             else if treffer.isEmpty { ContentUnavailableView.search(text: text) }
         }
+        .safeAreaInset(edge: .bottom) {
+            // Nicht dabei? Im Buchkatalog weitersuchen
+            if text.count >= 2 {
+                NavigationLink(value: BuchZiel.katalog(text)) {
+                    Label("„\(text)“ als Buch finden", systemImage: "book").lineLimit(1)
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.horizontal).padding(.bottom, 8)
+            }
+        }
+        .toolbar {
+            NavigationLink(value: BuchZiel.wunschliste) { Label("Wunschliste", systemImage: "heart") }
+        }
         .navigationTitle("Suche")
         .navigationDestination(for: Reihe.self) { ReihenAnsicht(reihe: $0) }
+        .buchZiele()
         .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))
         .task(id: text) {
             guard text.count >= 2 else { treffer = []; return }

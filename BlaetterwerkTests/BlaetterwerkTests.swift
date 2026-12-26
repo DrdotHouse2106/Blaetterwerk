@@ -198,6 +198,34 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertNil(comic.neuesteAusgabe)
     }
 
+    // MARK: Büchersuche
+
+    func testKatalogBuch() throws {
+        let json = #"{"trackId":7,"trackName":"Ein Buch","artistName":"Eine Autorin","artworkUrl100":"https://example.org/a/100x100bb.jpg","releaseDate":"2024-10-23T07:00:00Z","description":"<b>Eins</b> &amp; zwei<br />drei"}"#
+        let b = try JSONDecoder().decode(KatalogBuch.self, from: Data(json.utf8))
+        XCTAssertEqual(b.jahr, "2024")
+        XCTAssertEqual(b.text, "Eins & zwei\ndrei")
+        XCTAssertEqual(b.cover?.lastPathComponent, "600x600bb.jpg")
+    }
+
+    func testKatalogTippfehler() {
+        XCTAssertEqual(BuchKatalog.ohneEinWort("Peinkover Orks"), ["Peinkover", "Orks"])
+        XCTAssertEqual(BuchKatalog.ohneEinWort("Orks"), [])
+        XCTAssertEqual(BuchKatalog.adresse("a&b c", land: "DE")?.query(percentEncoded: true)?.contains("a%26b"), true)
+    }
+
+    @MainActor func testWunschliste() throws {
+        let name = "test.\(UUID().uuidString)"
+        let ablage = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { ablage.removePersistentDomain(forName: name) }
+        let b = KatalogBuch(trackId: 1, trackName: "Ein Buch")
+        let liste = Wunschliste(ablage: ablage)
+        liste.umschalten(b)
+        XCTAssertTrue(Wunschliste(ablage: ablage).enthaelt(b))   // übersteht einen Neustart
+        liste.umschalten(b)
+        XCTAssertTrue(Wunschliste(ablage: ablage).buecher.isEmpty)
+    }
+
     func testDemoFolgen() async throws {
         let c = demo
         try await c.setzeFolgen(4, true)

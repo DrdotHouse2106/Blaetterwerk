@@ -1,14 +1,15 @@
 # Datenschutz – Blätterwerk
 
-Stand: 20.12.2026
+Stand: 26.12.2026
 
 Blätterwerk ist ein Leseprogramm für den eigenen [Kavita](https://www.kavitareader.com)-Server.
 
 ## Welche Daten verarbeitet werden
 
-- **Dein Kavita-Server:** Die App verbindet sich nur mit dem Server, den du selbst einträgst. Dorthin gehen deine Anmeldung, der Lesestand und die Abrufe von Seiten und Covern. Für diese Daten ist der Betreiber des Servers verantwortlich, in der Regel du selbst.
+- **Dein Kavita-Server:** Deine Bibliothek kommt nur von dem Server, den du selbst einträgst. Dorthin gehen deine Anmeldung, der Lesestand und die Abrufe von Seiten und Covern. Für diese Daten ist der Betreiber des Servers verantwortlich, in der Regel du selbst.
 - **Auf dem Gerät:** Den Zugangsschlüssel speichert die App im Schlüsselbund von iOS. Einstellungen, Notizen in PDFs, offline geladene Inhalte und noch nicht übertragener Lesestand bleiben auf dem Gerät.
-- **Demo:** Die Demo erzeugt ihre Beispielinhalte auf dem Gerät und verbindet sich mit keinem Server.
+- **Büchersuche (freiwillig):** Suchst du über „Als Buch finden“, geht der Suchtext mit deiner Region an den öffentlichen Katalog von Apple (itunes.apple.com), von dort kommen auch die Titelbilder. Die Wunschliste bleibt auf dem Gerät.
+- **Demo:** Die Demo erzeugt ihre Beispielinhalte auf dem Gerät und verbindet sich mit keinem Server; nur die Büchersuche fragt auch dort den Katalog von Apple ab.
 - **Mitteilungen (freiwillig):** Wenn du sie einschaltest, schickt die App ihre Mitteilungs-Kennung von Apple, die IDs deiner privaten Bibliotheken und einmalig deinen Kavita-Schlüssel an den Mitteilungsdienst, dessen Adresse du selbst einträgst. Danach weist sie sich dort mit einem eigenen Gerätegeheimnis aus. Die Mitteilungen stellt Apple zu (Apple Push Notification Service).
 - **In-App-Käufe (freiwillig):** Käufe wickelt Apple ab. Der Entwickler erhält keine Zahlungs- oder Kontodaten.
 

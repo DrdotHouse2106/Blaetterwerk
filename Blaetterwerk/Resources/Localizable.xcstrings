@@ -212,6 +212,26 @@
         }
       }
     },
+    "Auf der Wunschliste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the wish list"
+          }
+        }
+      }
+    },
+    "Auf die Wunschliste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to wish list"
+          }
+        }
+      }
+    },
     "Aufsteigend": {
       "localizations": {
         "en": {
@@ -302,6 +322,16 @@
         }
       }
     },
+    "Beschreibung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        }
+      }
+    },
     "Bibliotheken": {
       "localizations": {
         "en": {
@@ -368,6 +398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volumes"
+          }
+        }
+      }
+    },
+    "Bücher finden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find books"
           }
         }
       }
@@ -632,6 +672,16 @@
         }
       }
     },
+    "In Apple Books ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View in Apple Books"
+          }
+        }
+      }
+    },
     "In einer Reihe lange auf ein Kapitel drücken oder oben rechts „Alles offline laden“ wählen.": {
       "localizations": {
         "en": {
@@ -682,6 +732,16 @@
         }
       }
     },
+    "Katalog: Apple Books": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogue: Apple Books"
+          }
+        }
+      }
+    },
     "Kein Server verbunden.": {
       "localizations": {
         "en": {
@@ -698,6 +758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No series"
+          }
+        }
+      }
+    },
+    "Keine genauen Treffer. Ähnliche Bücher:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No exact matches. Similar books:"
           }
         }
       }
@@ -918,6 +988,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing offline"
+          }
+        }
+      }
+    },
+    "Noch keine Wünsche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No wishes yet"
           }
         }
       }
@@ -1282,6 +1362,26 @@
         }
       }
     },
+    "Suche ein Buch und merke es mit dem Herz vor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a book and save it with the heart."
+          }
+        }
+      }
+    },
+    "Suche nicht möglich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search not available"
+          }
+        }
+      }
+    },
     "Tastatur": {
       "localizations": {
         "en": {
@@ -1302,12 +1402,42 @@
         }
       }
     },
+    "Titel oder Autor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title or author"
+          }
+        }
+      }
+    },
+    "Titel oder Autor eingeben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a title or author"
+          }
+        }
+      }
+    },
     "Ungelesen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unread"
+          }
+        }
+      }
+    },
+    "Von der Wunschliste nehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from wish list"
           }
         }
       }
@@ -1342,6 +1472,16 @@
         }
       }
     },
+    "Wunschliste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wish list"
+          }
+        }
+      }
+    },
     "Zufallsfunde": {
       "localizations": {
         "en": {
@@ -1372,6 +1512,16 @@
         }
       }
     },
+    "Ähnlich in deiner Bibliothek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Similar in your library"
+          }
+        }
+      }
+    },
     "Über": {
       "localizations": {
         "en": {
@@ -1388,6 +1538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apply"
+          }
+        }
+      }
+    },
+    "„%@“ als Buch finden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find “%@” as a book"
           }
         }
       }

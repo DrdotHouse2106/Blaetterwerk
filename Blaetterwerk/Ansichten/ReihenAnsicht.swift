@@ -17,6 +17,17 @@ struct ReihenAnsicht: View {
         return (d.volumes ?? []).flatMap { $0.chapters ?? [] } + loseKapitel + specials
     }
 
+    /// Reihe mit frischem Lesestand aus den Kapiteln; die übergebene Reihe kann vom letzten Laden der Startseite stammen.
+    private var stand: Reihe {
+        var r = reihe
+        let k = alleKapitel
+        if !k.isEmpty {
+            r.pages = k.reduce(0) { $0 + ($1.pages ?? 0) }
+            r.pagesRead = k.reduce(0) { $0 + min($1.pagesRead ?? 0, $1.pages ?? 0) }
+        }
+        return r
+    }
+
     /// Zeitschriften: Titelbild der neuesten Ausgabe (Kavita nimmt die älteste). PDF-Reihen warten kurz auf die Details.
     private var cover: URL? {
         guard let c = zustand.client else { return nil }
@@ -47,14 +58,14 @@ struct ReihenAnsicht: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(reihe.titel).font(.headline)
                         if let l = reihe.libraryName { Text(l).font(.subheadline).foregroundStyle(.secondary) }
-                        if let p = reihe.pages, p > 0 {
-                            ProgressView(value: reihe.fortschritt)
-                            Text("\(reihe.pagesRead ?? 0) von \(p) Seiten").font(.caption).foregroundStyle(.secondary)
+                        if let p = stand.pages, p > 0 {
+                            ProgressView(value: min(stand.fortschritt, 1))
+                            Text("\(stand.pagesRead ?? 0) von \(p) Seiten").font(.caption).foregroundStyle(.secondary)
                         }
                         Button {
                             Task { await weiterlesen() }
                         } label: {
-                            Label((reihe.pagesRead ?? 0) > 0 ? "Weiterlesen" : "Lesen", systemImage: "book")
+                            Label((stand.pagesRead ?? 0) > 0 ? "Weiterlesen" : "Lesen", systemImage: "book")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
