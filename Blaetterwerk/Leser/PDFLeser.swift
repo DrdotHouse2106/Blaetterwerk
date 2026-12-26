@@ -107,7 +107,9 @@ struct PDFLeser: View {
         }
         guard let c = z.client else { fehler = String(localized: "Kein Server verbunden."); return }
         let ziel = PDFZwischenspeicher.datei(server: c.basis.absoluteString, kapitel: z.kapitel)
-        if let d = PDFDocument(url: ziel) {
+        // Andere Seitenzahl als auf dem Server: Die Datei wurde dort ausgetauscht, neu laden
+        let gemerkt = PDFDocument(url: ziel)
+        if let d = gemerkt, PDFZwischenspeicher.aktuell(seiten: d.pageCount, server: z.info?.pages) {
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: ziel.path)
             dokument = d
             return
@@ -119,7 +121,7 @@ struct PDFLeser: View {
             dokument = PDFDocument(url: ziel)
             if dokument == nil { fehler = String(localized: "Die Datei ist kein lesbares PDF.") }
         } catch {
-            fehler = error.localizedDescription
+            if let gemerkt { dokument = gemerkt } else { fehler = error.localizedDescription }
         }
     }
 }
@@ -178,6 +180,11 @@ enum PDFZwischenspeicher {
         let ordner = wurzel.appending(path: kurz)
         try? FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
         return ordner.appending(path: "\(kapitel).pdf")
+    }
+
+    static func aktuell(seiten: Int, server: Int?) -> Bool {
+        guard let server, server > 0 else { return true }
+        return seiten == server
     }
 
     static func aufraeumen() {

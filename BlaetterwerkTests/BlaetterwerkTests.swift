@@ -195,6 +195,12 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(v.minScaleFactor, v.scaleFactorForSizeToFit, accuracy: 0.01)
     }
 
+    func testAusgetauschtesPDFWirdNeuGeladen() {
+        XCTAssertTrue(PDFZwischenspeicher.aktuell(seiten: 116, server: 116))
+        XCTAssertFalse(PDFZwischenspeicher.aktuell(seiten: 232, server: 116))
+        XCTAssertTrue(PDFZwischenspeicher.aktuell(seiten: 116, server: nil))
+    }
+
     func testCoverDerNeuestenAusgabe() async throws {
         let zeitschrift = try await demo.reihenDetail(4)
         XCTAssertEqual(zeitschrift.neuesteAusgabe?.id, 402)   // 12.2026, nicht 11.2026
