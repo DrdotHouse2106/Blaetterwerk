@@ -29,6 +29,15 @@ struct KatalogBuch: Codable, Identifiable, Hashable {
     }
 }
 
+/// Bände derselben Reihe aus dem Katalog, nach Bandnummer. Ein einzelnes Buch ist eine Gruppe mit einem Eintrag.
+struct BuchGruppe: Identifiable, Hashable {
+    /// Reihe in Kleinbuchstaben samt Fassung; bei einem Einzelbuch dessen Kennung
+    var schluessel: String
+    var titel: String
+    var buecher: [KatalogBuch]
+    var id: String { schluessel }
+}
+
 /// Büchersuche im öffentlichen Katalog von Apple Books (iTunes Search API, ohne Anmeldung).
 enum BuchKatalog {
     struct Ergebnis { var buecher: [KatalogBuch]; var ungenau: Bool }
@@ -45,8 +54,8 @@ enum BuchKatalog {
         return Ergebnis(buecher: [], ungenau: false)
     }
 
-    /// „Reihe (Manga) Vol. 3“ → („Reihe (Manga)“, 3), „Reihe 12“ → („Reihe“, 12); ohne Bandnummer nil.
-    static func band(_ titel: String) -> (reihe: String, nummer: Int)? {
+    /// „Reihe (Manga) Vol. 3“ → („reihe (manga)“, „Reihe (Manga)“, 3), „Reihe 12“ → („reihe“, „Reihe“, 12); ohne Bandnummer nil.
+    static func band(_ titel: String) -> (reihe: String, name: String, nummer: Int)? {
         let muster = [#"(?i)^(.+?)[\s,:(–-]*\b(?:vol(?:ume)?|band|bd)\b[\s.]*0*(\d{1,3})\b(.*)$"#, #"^(.+?)[\s,:–-]+0*(\d{1,3})()$"#]
         for m in muster {
             guard let regex = try? NSRegularExpression(pattern: m),
@@ -55,26 +64,36 @@ enum BuchKatalog {
                   let hinten = Range(t.range(at: 3), in: titel), let nummer = Int(titel[zahl]) else { continue }
             // Manga und Light Novel derselben Reihe bleiben getrennt, auch bei „Reihe, Vol. 3 (light novel)“
             let rest = titel[hinten].lowercased()
-            let art = rest.contains("light novel") ? " (light novel)" : rest.contains("manga") ? " (manga)" : ""
-            return (titel[vorn].lowercased().trimmingCharacters(in: .whitespaces) + art, nummer)
+            let art = rest.contains("light novel") ? " (Light Novel)" : rest.contains("manga") ? " (Manga)" : ""
+            let name = titel[vorn].trimmingCharacters(in: .whitespaces) + art
+            return (name.lowercased(), name, nummer)
         }
         return nil
     }
 
     /// Bände einer Reihe zusammen und in ihrer Reihenfolge. Die Reihen selbst bleiben nach Apples Relevanz geordnet.
-    static func nachReihen(_ buecher: [KatalogBuch]) -> [KatalogBuch] {
-        var gruppen: [(schluessel: String, buecher: [(band: Int, buch: KatalogBuch)])] = []
+    static func gruppen(_ buecher: [KatalogBuch]) -> [BuchGruppe] {
+        var gruppen: [BuchGruppe] = []
         for b in buecher {
             let angabe = band(b.trackName)
             let schluessel = angabe?.reihe ?? "einzeln \(b.id)"
-            let eintrag = (band: angabe?.nummer ?? 0, buch: b)
             if let i = gruppen.firstIndex(where: { $0.schluessel == schluessel }) {
-                gruppen[i].buecher.append(eintrag)
+                gruppen[i].buecher.append(b)
             } else {
-                gruppen.append((schluessel, [eintrag]))
+                gruppen.append(BuchGruppe(schluessel: schluessel, titel: angabe?.name ?? b.trackName, buecher: [b]))
             }
         }
-        return gruppen.flatMap { g in g.buecher.sorted { $0.band < $1.band }.map(\.buch) }
+        return gruppen.map { g in
+            var g = g
+            g.buecher.sort { (band($0.trackName)?.nummer ?? 0) < (band($1.trackName)?.nummer ?? 0) }
+            return g
+        }
+    }
+
+    /// Gruppen ohne die Reihen, die der eigene Dienst schon in derselben Fassung zeigt (Apple führt „Vol.“-Bände englisch).
+    static func ohneDoppelte(_ gruppen: [BuchGruppe], neben reihen: [MangaReihe]) -> [BuchGruppe] {
+        let schon = Set(reihen.filter { $0.sprache == "en" }.map { $0.titel.lowercased() + ($0.novel ? " (light novel)" : " (manga)") })
+        return gruppen.filter { !schon.contains($0.schluessel) }
     }
 
     /// Alle Fassungen mit einem Wort weniger, längste zuerst; höchstens vier, um den Dienst nicht zu überlasten.
@@ -97,7 +116,7 @@ enum BuchKatalog {
         let (daten, antwort) = try await URLSession.shared.data(from: url)
         let code = (antwort as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else { throw KavitaFehler.http(code, "Apple Books") }
-        return nachReihen(try JSONDecoder().decode(Antwort.self, from: daten).results)
+        return try JSONDecoder().decode(Antwort.self, from: daten).results
     }
 }
 
@@ -232,8 +251,10 @@ final class Wunschliste {
         sichern()
     }
 
-    func entferne(_ stellen: IndexSet) {
-        buecher = buecher.enumerated().filter { !stellen.contains($0.offset) }.map(\.element)
+    /// Mehrere Bücher auf einmal merken oder entfernen (ganze Reihe).
+    func setze(_ auswahl: [KatalogBuch], gemerkt: Bool) {
+        let ids = Set(auswahl.map(\.id))
+        if gemerkt { buecher.insert(contentsOf: auswahl.filter { !enthaelt($0) }, at: 0) } else { buecher.removeAll { ids.contains($0.id) } }
         sichern()
     }
 

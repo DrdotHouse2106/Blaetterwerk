@@ -154,6 +154,30 @@ final class Mitteilungen {
         return Dictionary(liste.map { ($0.id, $0.status) }, uniquingKeysWith: { a, _ in a })
     }
 
+    /// Weitere Anfragen an den Dienst, ebenfalls nur mit dem Gerätegeheimnis. Mit `inhalt` als POST. Liefert Antwort und Status.
+    func anfrage(_ pfad: String, suche: String? = nil, inhalt: [String: Any]? = nil, frist: TimeInterval = 15) async throws -> (Data, Int) {
+        guard aktiv, let geheimnis, let basis = dienst else { throw URLError(.userAuthenticationRequired) }
+        var url = basis.appending(path: pfad)
+        if let suche { url.append(queryItems: [URLQueryItem(name: "q", value: suche)]) }
+        var a = URLRequest(url: url)
+        a.timeoutInterval = frist
+        a.cachePolicy = .reloadIgnoringLocalCacheData
+        a.setValue(geheimnis, forHTTPHeaderField: "x-geraet")
+        if let inhalt {
+            a.httpMethod = "POST"
+            a.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            a.httpBody = try JSONSerialization.data(withJSONObject: inhalt)
+        }
+        let (d, antwort) = try await URLSession.shared.data(for: a)
+        return (d, (antwort as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+
+    /// Titelbild auf dem Dienst. Nur Pfade: So kann eine Antwort die App nicht zu fremden Adressen schicken.
+    func bildAdresse(_ pfad: String) -> URL? {
+        guard pfad.hasPrefix("/"), !pfad.hasPrefix("//") else { return nil }
+        return dienst?.appending(path: String(pfad.dropFirst()))
+    }
+
     private func vergessen() {
         geheimnis = nil
         for k in ["mitteilungen.stand", "mitteilungen.konto", "mitteilungen.benutzer"] { ablage.removeObject(forKey: k) }

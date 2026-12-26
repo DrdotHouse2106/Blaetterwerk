@@ -1821,6 +1821,236 @@
           }
         }
       }
+    },
+    "Alle von der Wunschliste nehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove all from wish list"
+          }
+        }
+      }
+    },
+    "Alle Bände merken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add all volumes"
+          }
+        }
+      }
+    },
+    "%lld Bände": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld volumes"
+          }
+        }
+      }
+    },
+    "%lld auf der Wunschliste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld on your wish list"
+          }
+        }
+      }
+    },
+    "Reihe wird gefolgt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Following this series"
+          }
+        }
+      }
+    },
+    "Dein Server folgt dieser Reihe schon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server already follows this series"
+          }
+        }
+      }
+    },
+    "Beim Folgen besorgt dein Server alle verfügbaren Bände und später jeden neuen. Darunter kannst du auch nur einzelne Bände anfordern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you follow a series, your server gets all available volumes and every new one later. You can also request single volumes below."
+          }
+        }
+      }
+    },
+    "Noch keine Bände gefunden. Du kannst der Reihe trotzdem folgen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No volumes found yet. You can still follow the series."
+          }
+        }
+      }
+    },
+    "Bände werden gesucht …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for volumes …"
+          }
+        }
+      }
+    },
+    "Band %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume %lld"
+          }
+        }
+      }
+    },
+    "Angefordert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested"
+          }
+        }
+      }
+    },
+    "Nicht verfügbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available"
+          }
+        }
+      }
+    },
+    "Noch nicht erschienen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not released yet"
+          }
+        }
+      }
+    },
+    "Anfordern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request"
+          }
+        }
+      }
+    },
+    "Light Novel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light novel"
+          }
+        }
+      }
+    },
+    "Manga": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga"
+          }
+        }
+      }
+    },
+    "Englisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        }
+      }
+    },
+    "Deutsch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "German"
+          }
+        }
+      }
+    },
+    "Manga und Light Novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manga and light novels"
+          }
+        }
+      }
+    },
+    "Dein Mitteilungsdienst ist gerade nicht erreichbar. Manga-Reihen fehlen deshalb.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notification service can't be reached right now, so manga series are missing."
+          }
+        }
+      }
+    },
+    "Bücher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Books"
+          }
+        }
+      }
+    },
+    "Reihen, denen du folgst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series you follow"
+          }
+        }
+      }
+    },
+    "Mitteilungsdienst: Fehler %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification service: error %lld"
+          }
+        }
+      }
     }
   }
 }

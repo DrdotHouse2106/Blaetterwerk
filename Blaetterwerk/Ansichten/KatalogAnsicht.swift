@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum BuchZiel: Hashable { case katalog(String), wunschliste, buch(KatalogBuch) }
+enum BuchZiel: Hashable { case katalog(String), wunschliste, buch(KatalogBuch), gruppe(BuchGruppe), manga(MangaReihe) }
 
 extension View {
     func buchZiele() -> some View {
@@ -9,6 +9,8 @@ extension View {
             case .katalog(let text): KatalogAnsicht(text: text)
             case .wunschliste: WunschlisteAnsicht()
             case .buch(let b): BuchAnsicht(buch: b)
+            case .gruppe(let g): BuchGruppeAnsicht(gruppe: g)
+            case .manga(let m): MangaAnsicht(reihe: m)
             }
         }
     }
@@ -16,8 +18,11 @@ extension View {
 
 /// Büchersuche außerhalb der eigenen Bibliothek.
 struct KatalogAnsicht: View {
+    @Environment(AppZustand.self) private var zustand
     @State var text: String
     @State private var ergebnis: BuchKatalog.Ergebnis?
+    @State private var reihen: [MangaReihe] = []
+    @State private var dienstFehlt = false
     @State private var fehler: String?
     @State private var laedt = false
 
@@ -31,10 +36,12 @@ struct KatalogAnsicht: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Titel oder Autor")
         .task(id: begriff) {
-            guard begriff.count >= 2 else { ergebnis = nil; fehler = nil; laedt = false; return }
+            guard begriff.count >= 2 else { ergebnis = nil; reihen = []; fehler = nil; laedt = false; return }
             laedt = true
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
+            let text = begriff
+            let ausDienst = Task { await sucheReihen(text) }   // gleichzeitig mit Apple Books
             do {
                 let e = try await BuchKatalog.suche(begriff)
                 guard !Task.isCancelled else { return }
@@ -45,17 +52,34 @@ struct KatalogAnsicht: View {
                 ergebnis = nil
                 fehler = error.localizedDescription
             }
+            let gefunden = await ausDienst.value
+            guard !Task.isCancelled else { return }
+            reihen = gefunden ?? []
+            dienstFehlt = gefunden == nil
             laedt = false
         }
     }
 
+    /// Reihen aus dem Katalog des eigenen Dienstes; nil, wenn er nicht antwortet. Ohne eingerichteten Dienst leer.
+    private func sucheReihen(_ text: String) async -> [MangaReihe]? {
+        guard Mitteilungen.shared.aktiv, !zustand.istDemo else { return [] }
+        return try? await MangaKatalog.suche(text)
+    }
+
     private var suchliste: some View {
         List {
+            if !reihen.isEmpty {
+                Section("Manga und Light Novels") {
+                    ForEach(reihen) { r in NavigationLink(value: BuchZiel.manga(r)) { MangaZeile(reihe: r) } }
+                }
+            } else if dienstFehlt, !laedt {
+                Text("Dein Mitteilungsdienst ist gerade nicht erreichbar. Manga-Reihen fehlen deshalb.").font(.footnote).foregroundStyle(.secondary)
+            }
             if let e = ergebnis, !e.buecher.isEmpty {
                 Section {
-                    ForEach(e.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, herzKnopf: true) } }
+                    ForEach(BuchKatalog.ohneDoppelte(BuchKatalog.gruppen(e.buecher), neben: reihen)) { gruppenZeile($0) }
                 } header: {
-                    if e.ungenau { Text("Keine genauen Treffer. Ähnliche Bücher:").textCase(nil) }
+                    if e.ungenau { Text("Keine genauen Treffer. Ähnliche Bücher:").textCase(nil) } else { Text("Bücher") }
                 } footer: {
                     Text("Katalog: Apple Books")
                 }
@@ -63,9 +87,19 @@ struct KatalogAnsicht: View {
         }
         .overlay {
             if laedt && ergebnis == nil { ProgressView() }
-            else if let fehler { ContentUnavailableView("Suche nicht möglich", systemImage: "wifi.slash", description: Text(fehler)) }
-            else if let e = ergebnis, e.buecher.isEmpty { ContentUnavailableView.search(text: begriff) }
+            else if let fehler, reihen.isEmpty { ContentUnavailableView("Suche nicht möglich", systemImage: "wifi.slash", description: Text(fehler)) }
+            else if !laedt, reihen.isEmpty, let e = ergebnis, e.buecher.isEmpty { ContentUnavailableView.search(text: begriff) }
         }
+    }
+}
+
+/// Reihe als eine Zeile, Einzelbuch direkt mit Herz.
+@MainActor @ViewBuilder
+private func gruppenZeile(_ g: BuchGruppe, markiert: Bool = true) -> some View {
+    if g.buecher.count > 1 {
+        NavigationLink(value: BuchZiel.gruppe(g)) { BuchGruppeZeile(gruppe: g) }
+    } else if let b = g.buecher.first {
+        NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, markiert: markiert, herzKnopf: markiert) }
     }
 }
 
@@ -126,11 +160,22 @@ private struct StoeberListe: View {
 struct WunschlisteAnsicht: View {
     @Environment(AppZustand.self) private var zustand
     @State private var liste = Wunschliste.shared
+    @State private var gefolgt: [MangaReihe] = []
+
+    private var gruppen: [BuchGruppe] { BuchKatalog.gruppen(liste.buecher) }
 
     var body: some View {
         List {
-            ForEach(liste.buecher) { b in NavigationLink(value: BuchZiel.buch(b)) { BuchZeile(buch: b, markiert: false) } }
-                .onDelete { liste.entferne($0) }
+            if !gefolgt.isEmpty {
+                Section("Reihen, denen du folgst") {
+                    ForEach(gefolgt) { r in NavigationLink(value: BuchZiel.manga(r)) { MangaZeile(reihe: r) } }
+                }
+            }
+            ForEach(gruppen) { gruppenZeile($0, markiert: false) }
+                .onDelete { stellen in
+                    let alle = gruppen
+                    liste.setze(stellen.flatMap { alle[$0].buecher }, gemerkt: false)
+                }
             if !liste.buecher.isEmpty, Mitteilungen.shared.aktiv, !zustand.istDemo {
                 Section {
                     Toggle("An meinen Server senden", isOn: Binding(get: { liste.senden }, set: { an in Task { await liste.setzeSenden(an) } }))
@@ -139,9 +184,13 @@ struct WunschlisteAnsicht: View {
                 }
             }
         }
-        .task { await liste.abgleichen() }
+        .task {
+            await liste.abgleichen()
+            guard Mitteilungen.shared.aktiv, !zustand.istDemo else { return }
+            if let r = try? await MangaKatalog.suche("") { gefolgt = r }
+        }
         .overlay {
-            if liste.buecher.isEmpty {
+            if liste.buecher.isEmpty, gefolgt.isEmpty {
                 ContentUnavailableView("Noch keine Wünsche", systemImage: "heart",
                                        description: Text("Suche ein Buch und merke es mit dem Herz vor."))
                 .allowsHitTesting(false)
@@ -155,7 +204,7 @@ struct WunschlisteAnsicht: View {
     }
 }
 
-private struct BuchZeile: View {
+struct BuchZeile: View {
     let buch: KatalogBuch
     var markiert = true
     var herzKnopf = false

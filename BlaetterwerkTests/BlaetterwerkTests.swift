@@ -227,14 +227,25 @@ final class BlaetterwerkTests: XCTestCase {
     func testBaendeSortieren() {
         let namen = ["Ritter (Light Novel) Vol. 3", "Ritter (Manga) Vol. 2", "Ritter (Light Novel) Vol. 10", "Ein Einzelband",
                      "Ritter (Manga) Vol. 1", "Ritter (Light Novel) Vol. 1"]
-        let sortiert = BuchKatalog.nachReihen(namen.enumerated().map { KatalogBuch(trackId: $0.offset, trackName: $0.element) })
-        XCTAssertEqual(sortiert.map(\.trackName), ["Ritter (Light Novel) Vol. 1", "Ritter (Light Novel) Vol. 3", "Ritter (Light Novel) Vol. 10",
-                                                   "Ritter (Manga) Vol. 1", "Ritter (Manga) Vol. 2", "Ein Einzelband"])
+        let gruppen = BuchKatalog.gruppen(namen.enumerated().map { KatalogBuch(trackId: $0.offset, trackName: $0.element) })
+        XCTAssertEqual(gruppen.map(\.titel), ["Ritter (Light Novel)", "Ritter (Manga)", "Ein Einzelband"])
+        XCTAssertEqual(gruppen.map { $0.buecher.map(\.id) }, [[5, 0, 2], [4, 1], [3]])   // 1, 3, 10 statt 1, 10, 3
+        var reihe = MangaReihe(id: 1, titel: "Ritter", verlag: "", baende: 0, status: "", sprache: "en", novel: false, cover: "", folgt: false, eigen: false)
+        XCTAssertEqual(BuchKatalog.ohneDoppelte(gruppen, neben: [reihe]).map(\.titel), ["Ritter (Light Novel)", "Ein Einzelband"])
+        reihe.sprache = "de"
+        XCTAssertEqual(BuchKatalog.ohneDoppelte(gruppen, neben: [reihe]).count, 3)   // andere Sprache: beide zeigen
         XCTAssertEqual(BuchKatalog.band("Burg, Band 05")?.nummer, 5)
         XCTAssertEqual(BuchKatalog.band("Burg, Band 05")?.reihe, "burg")
         XCTAssertEqual(BuchKatalog.band("Burg 12")?.nummer, 12)
         XCTAssertEqual(BuchKatalog.band("Burg, Vol. 3 (light novel)")?.reihe, "burg (light novel)")
         XCTAssertNil(BuchKatalog.band("Ein Einzelband"))
+    }
+
+    func testMangaAntwort() throws {
+        let json = #"{"reihe":{"id":-5,"titel":"Ritter","verlag":"","baende":2,"status":"läuft","sprache":"en","novel":true,"cover":"/titelbild/a","folgt":true,"eigen":false},"baende":[{"nr":1,"datum":"","stand":"da"},{"nr":2,"datum":"2027-01-01","stand":"kommt"}]}"#
+        let d = try JSONDecoder().decode(MangaKatalog.Detail.self, from: Data(json.utf8))
+        XCTAssertEqual(d.reihe.id, -5)
+        XCTAssertEqual(d.baende.map(\.stand), [.da, .kommt])
     }
 
     func testBuchCharts() throws {
@@ -277,6 +288,12 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertTrue(Wunschliste(ablage: ablage).enthaelt(b))   // übersteht einen Neustart
         liste.umschalten(b)
         XCTAssertTrue(Wunschliste(ablage: ablage).buecher.isEmpty)
+        let c = KatalogBuch(trackId: 2, trackName: "Noch eins")
+        liste.umschalten(b)
+        liste.setze([b, c], gemerkt: true)
+        XCTAssertEqual(liste.buecher.map(\.id).sorted(), [1, 2])   // Vorhandenes nicht doppelt
+        liste.setze([b, c], gemerkt: false)
+        XCTAssertTrue(liste.buecher.isEmpty)
     }
 
     func testDemoFolgen() async throws {
