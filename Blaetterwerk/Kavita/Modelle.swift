@@ -212,6 +212,9 @@ extension Kapitel {
         if let z = zahlen(#"\d{1,2}-\d{1,2}\.\d{4}\s*$"#), z.count == 3 { return [z[2], z[0], 0] }      // MM-MM.JJJJ
         if let z = zahlen(#"\d{1,2}\.\d{4}\s*$"#), z.count == 2 { return [z[1], z[0], 0] }             // MM.JJJJ
         if let z = zahlen(#"Nr\.?\s*\d+-\d{4}\s*$"#), z.count == 2 { return [z[1], z[0], 0] }          // Nr. N-JJJJ
+        if let z = zahlen(#"[\s-](0?[1-9]|1[0-2])-(19|20)\d{2}\s*$"#), z.count == 2 { return [z[1], z[0], 0] }   // …-MM-JJJJ
+        // „72026“: Trennzeichen im Dateinamen verloren gegangen (7/2026)
+        if let z = zahlen(#"\s(1[0-2]|[1-9])20\d{2}\s*$"#), z.count == 1 { return [z[0] % 10000, z[0] / 10000, 0] }
         return nil
     }
 

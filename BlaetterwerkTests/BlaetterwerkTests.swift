@@ -60,7 +60,11 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 03.2026"), [2026, 3, 0])
         XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 11-12.2025"), [2025, 11, 0])
         XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Magazin Nr. 7-2026"), [2026, 7, 0])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Ein-Heft-11-2011"), [2011, 11, 0])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 72026"), [2026, 7, 0])
+        XCTAssertEqual(Kapitel.ausgabenSchluessel(aus: "Heft 122026"), [2026, 12, 0])
         XCTAssertNil(Kapitel.ausgabenSchluessel(aus: "Sonderheft"))
+        XCTAssertNil(Kapitel.ausgabenSchluessel(aus: "Jahrbuch 2026"))
     }
 
     func testAusgabenSortierung() {
