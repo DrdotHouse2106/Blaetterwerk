@@ -30,10 +30,16 @@ jobs:
           SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "Simulator: $SIM"
           xcodebuild test -project Blaetterwerk.xcodeproj -scheme Blaetterwerk \
-            -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee "$RUNNER_TEMP/bau.txt"
+            -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO -quiet \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/bau.txt"
       - name: Fehler als Anmerkung
         if: failure()
-        run: grep -E "error:" "$RUNNER_TEMP/bau.txt" | sort -u | head -9 | sed "s/^/::error::/"
+        run: |
+          grep -E "error:" "$RUNNER_TEMP/bau.txt" | sort -u | head -4 | sed "s/^/::error::/" || true
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/tests.xcresult" | python3 -c "
+          import json, sys
+          for f in json.load(sys.stdin).get('testFailures', [])[:5]:
+              print('::error::' + f['testName'] + ': ' + f['failureText'].replace(chr(10), ' ')[:600])"
 
   testflight:
     name: TestFlight

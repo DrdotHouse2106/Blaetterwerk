@@ -230,6 +230,7 @@ struct PDFGliederung: Identifiable {
 /// PDFView, die sich nicht kleiner als Seitengröße zoomen lässt.
 final class BlattPDFView: PDFView {
     private var gemessen = CGSize.zero
+    private var spaeter: Task<Void, Never>?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -276,6 +277,19 @@ final class BlattPDFView: PDFView {
             let alt = s.contentInset
             if abs(alt.top - rand.top) + abs(alt.bottom - rand.bottom) + abs(alt.left - rand.left) + abs(alt.right - rand.right) > 1 {
                 s.contentInset = rand
+            }
+        }
+    }
+
+    /// PDFKit meldet den neuen Zoom, bevor der Inhalt seine neue Größe hat, und setzt die Ränder teils zurück:
+    /// sofort und noch einmal danach anpassen.
+    func raenderNachZoom() {
+        raender()
+        spaeter?.cancel()
+        spaeter = Task { @MainActor [weak self] in
+            for pause in [50, 350] {
+                guard (try? await Task.sleep(for: .milliseconds(pause))) != nil else { return }
+                self?.raender()
             }
         }
     }
@@ -359,12 +373,12 @@ struct PDFAnsicht: UIViewRepresentable {
                 guard let v, let p = v.currentPage, let d = v.document else { return }
                 Protokoll.notiere("PDF Seite \(d.index(for: p) + 1)")
                 seiteGeaendert(d.index(for: p), v.displayMode == .twoUp)
-                (v as? BlattPDFView)?.raender()
+                (v as? BlattPDFView)?.raenderNachZoom()
                 self?.wache.beobachte(v, "Seite \(d.index(for: p) + 1)")
             }
             skalierung = NotificationCenter.default.addObserver(forName: .PDFViewScaleChanged, object: v, queue: .main) { [weak v, weak self] _ in
                 guard let v else { return }
-                (v as? BlattPDFView)?.raender()
+                (v as? BlattPDFView)?.raenderNachZoom()
                 self?.wache.beobachte(v, "Zoom")
             }
         }
