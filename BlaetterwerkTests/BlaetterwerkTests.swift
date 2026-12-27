@@ -212,24 +212,30 @@ final class BlaetterwerkTests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         func finde(_ v: UIView) -> BlattPDFView? { (v as? BlattPDFView) ?? v.subviews.lazy.compactMap { finde($0) }.first }
         let v = try XCTUnwrap(finde(fenster))
-        for faktor in [2.5, 5.0] {
-            v.scaleFactor = v.minScaleFactor * faktor
+        for (faktor, finger) in [(2.5, false), (5.0, false), (3.0, true)] {
+            if finger {
+                BlattPDFView.rollbereiche(v).first { $0.maximumZoomScale > $0.minimumZoomScale && abs($0.convert($0.bounds, to: v).minX) < 1 }
+                    .map { $0.setZoomScale($0.minimumZoomScale * faktor, animated: true) }
+            } else {
+                v.scaleFactor = v.minScaleFactor * faktor
+            }
             try await Task.sleep(for: .milliseconds(700))
             let seite = try XCTUnwrap(v.currentPage)
             let s = try XCTUnwrap(BlattPDFView.rollbereiche(v).first {
                 $0.maximumZoomScale > $0.minimumZoomScale && abs($0.convert($0.bounds, to: v).minX) < 1
             })
             let i = s.adjustedContentInset
+            let werte = "Zoom \(faktor) Finger \(finger): Skala \(v.scaleFactor)/\(v.minScaleFactor), Inhalt \(s.contentSize), Rand \(i), Bereiche \(BlattPDFView.rollbereiche(v).map { "\(type(of: $0)) \($0.contentInset.right)" })"
             s.setContentOffset(CGPoint(x: s.contentSize.width + i.right - s.bounds.width, y: s.contentSize.height + i.bottom - s.bounds.height), animated: false)
             try await Task.sleep(for: .milliseconds(300))
             var r = v.convert(seite.bounds(for: v.displayBox), from: seite)
-            XCTAssertLessThanOrEqual(r.maxX, v.bounds.maxX - 10, "rechts, Zoom \(faktor)")
-            XCTAssertLessThanOrEqual(r.maxY, v.bounds.maxY - v.safeAreaInsets.bottom - 10, "unten, Zoom \(faktor)")
+            XCTAssertLessThanOrEqual(r.maxX, v.bounds.maxX - 10, "rechts, danach Rand \(s.contentInset); \(werte)")
+            XCTAssertLessThanOrEqual(r.maxY, v.bounds.maxY - v.safeAreaInsets.bottom - 10, "unten, danach Rand \(s.contentInset); \(werte)")
             s.setContentOffset(CGPoint(x: -s.adjustedContentInset.left, y: -s.adjustedContentInset.top), animated: false)
             try await Task.sleep(for: .milliseconds(300))
             r = v.convert(seite.bounds(for: v.displayBox), from: seite)
-            XCTAssertGreaterThanOrEqual(r.minX, 10, "links, Zoom \(faktor)")
-            XCTAssertGreaterThanOrEqual(r.minY, v.safeAreaInsets.top + 10, "oben, Zoom \(faktor)")
+            XCTAssertGreaterThanOrEqual(r.minX, 10, "links, danach Rand \(s.contentInset); \(werte)")
+            XCTAssertGreaterThanOrEqual(r.minY, v.safeAreaInsets.top + 10, "oben, danach Rand \(s.contentInset); \(werte)")
         }
         v.scaleFactor = v.minScaleFactor
         try await Task.sleep(for: .milliseconds(500))

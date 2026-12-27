@@ -231,6 +231,12 @@ struct PDFGliederung: Identifiable {
 final class BlattPDFView: PDFView {
     private var gemessen = CGSize.zero
     private var spaeter: Task<Void, Never>?
+    /// Beobachtete Rollbereiche: PDFKit meldet nicht jeden Zoom, ihre Inhaltsgröße ändert sich aber immer.
+    private var groessen: [ObjectIdentifier: NSKeyValueObservation] = [:]
+
+    override var scaleFactor: CGFloat {
+        didSet { if scaleFactor != oldValue { raenderNachZoom() } }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -256,7 +262,16 @@ final class BlattPDFView: PDFView {
     /// sprängen beim Loslassen zurück. Deshalb lässt sich die Seite etwas über den Rand hinaus schieben.
     func raender() {
         guard let seite = currentPage else { return }
-        for s in Self.rollbereiche(self) where s.maximumZoomScale > s.minimumZoomScale {
+        let bereiche = Self.rollbereiche(self).filter { $0.maximumZoomScale > $0.minimumZoomScale }
+        let da = Set(bereiche.map { ObjectIdentifier($0) })
+        groessen = groessen.filter { da.contains($0.key) }
+        for s in bereiche where groessen[ObjectIdentifier(s)] == nil {
+            groessen[ObjectIdentifier(s)] = s.observe(\.contentSize, options: [.old, .new]) { [weak self] _, wert in
+                guard wert.oldValue != wert.newValue else { return }
+                DispatchQueue.main.async { self?.raenderNachZoom() }
+            }
+        }
+        for s in bereiche {
             var rand = UIEdgeInsets.zero
             if scaleFactor > minScaleFactor * 1.02 {
                 let inhalt = CGRect(origin: .zero, size: s.contentSize)
