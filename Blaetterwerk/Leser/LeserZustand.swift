@@ -40,6 +40,7 @@ final class LeserZustand {
     var offline: Bool { Downloads.shared.vorhanden(kapitel) }
 
     func laden(bibliotheken: [Bibliothek], modusVorgabe: LeserModus? = nil) async {
+        let beginn = Date()
         bereit = false
         fehler = nil
         inhaltFehlt = false
@@ -48,7 +49,10 @@ final class LeserZustand {
         if let l = lokal?.info {
             info = l
         } else if let c = client {
-            do { info = try await c.kapitelInfo(kapitel) } catch { fehler = error.localizedDescription; return }
+            do { info = try await c.kapitelInfo(kapitel) } catch {
+                Protokoll.notiere("Kapitel \(kapitel): Angaben fehlen nach \(Protokoll.ms(seit: beginn)), \(Protokoll.kurz(error))")
+                fehler = error.localizedDescription; return
+            }
         } else {
             fehler = String(localized: "Kein Server verbunden."); return
         }
@@ -77,6 +81,7 @@ final class LeserZustand {
         seite = startSeite
         gespeichert = s
         bereit = true
+        Protokoll.notiere("Kapitel \(kapitel): Leser \(modus.rawValue), \(seiten) Seiten, ab \(startSeite + 1), \(lokal == nil ? "Server" : "offline"), Angaben nach \(Protokoll.ms(seit: beginn))")
     }
 
     /// Wird von den Lesern bei jedem Seitenwechsel gemeldet.

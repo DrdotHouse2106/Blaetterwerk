@@ -78,7 +78,9 @@ struct PDFLeser: View {
         }
         .task {
             notizen = NotizSteuerung(server: z.client?.basis.absoluteString ?? "-", kapitel: z.kapitel)
+            let beginn = Date()
             await laden()
+            Protokoll.notiere("PDF \(z.kapitel): \(dokument.map { "\($0.pageCount) Seiten, offen" } ?? "nicht offen") nach \(Protokoll.ms(seit: beginn))")
         }
     }
 
@@ -140,7 +142,14 @@ final class PDFLader {
         let t = Task {
             defer { laufend[ziel] = nil; anteil[ziel] = nil }
             let melder = Fortschritt { wert in Task { @MainActor in PDFLader.shared.melde(ziel, wert) } }
-            let (tmp, antwort) = try await KavitaClient.sitzung.download(from: quelle, delegate: melder)
+            let beginn = Date()
+            let tmp: URL, antwort: URLResponse
+            do { (tmp, antwort) = try await KavitaClient.sitzung.download(from: quelle, delegate: melder) } catch {
+                Protokoll.notiere("PDF nicht geladen nach \(Protokoll.ms(seit: beginn)), \(Protokoll.kurz(error))")
+                throw error
+            }
+            let groesse = (try? tmp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            Protokoll.notiere("PDF geladen: HTTP \((antwort as? HTTPURLResponse)?.statusCode ?? 0), \(groesse / 1024) KB in \(Protokoll.ms(seit: beginn))")
             guard let h = antwort as? HTTPURLResponse, (200..<300).contains(h.statusCode) else {
                 throw KavitaFehler.http((antwort as? HTTPURLResponse)?.statusCode ?? 0, "PDF")
             }
@@ -224,6 +233,7 @@ final class BlattPDFView: PDFView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        raender()
         guard bounds.size != gemessen, bounds.width > 0, bounds.height > 0 else { return }
         gemessen = bounds.size
         zoomGrenzen()
@@ -238,10 +248,44 @@ final class BlattPDFView: PDFView {
         maxScaleFactor = passend * 6
         minScaleFactor = passend
         if warAngepasst || scaleFactor < passend { autoScales = true }
+        raender()
+    }
+
+    /// Gezoomt endet PDFKit genau am Seitenrand oder davor. Ecken lägen unter Displayrundung und Home-Strich und
+    /// sprängen beim Loslassen zurück. Deshalb lässt sich die Seite etwas über den Rand hinaus schieben.
+    func raender() {
+        guard let seite = currentPage else { return }
+        for s in Self.rollbereiche(self) where s.maximumZoomScale > s.minimumZoomScale {
+            var rand = UIEdgeInsets.zero
+            if scaleFactor > minScaleFactor * 1.02 {
+                let inhalt = CGRect(origin: .zero, size: s.contentSize)
+                // Nur im gerade sichtbaren Bereich liegt die aktuelle Seite; ragt sie über den Inhalt hinaus, kommt das dazu
+                let sichtbar = s.convert(s.bounds, to: self).intersection(bounds).width > bounds.width / 2
+                let blatt = sichtbar && displayMode == .singlePage
+                    ? s.convert(convert(seite.bounds(for: displayBox), from: seite), from: self) : inhalt
+                if inhalt.height > s.bounds.height {
+                    rand.top = max(0, -blatt.minY) + safeAreaInsets.top + 16
+                    rand.bottom = max(0, blatt.maxY - inhalt.maxY) + safeAreaInsets.bottom + 16
+                }
+                if inhalt.width > s.bounds.width {
+                    rand.left = max(0, -blatt.minX) + safeAreaInsets.left + 16
+                    rand.right = max(0, blatt.maxX - inhalt.maxX) + safeAreaInsets.right + 16
+                }
+                if s.contentInsetAdjustmentBehavior != .never { s.contentInsetAdjustmentBehavior = .never }
+            }
+            let alt = s.contentInset
+            if abs(alt.top - rand.top) + abs(alt.bottom - rand.bottom) + abs(alt.left - rand.left) + abs(alt.right - rand.right) > 1 {
+                s.contentInset = rand
+            }
+        }
+    }
+
+    static func rollbereiche(_ v: UIView) -> [UIScrollView] {
+        v.subviews.flatMap { u in ((u as? UIScrollView).map { [$0] } ?? []) + rollbereiche(u) }
     }
 }
 
-private struct PDFAnsicht: UIViewRepresentable {
+struct PDFAnsicht: UIViewRepresentable {
     let dokument: PDFDocument
     let quer: Bool
     let rtl: Bool
@@ -307,16 +351,64 @@ private struct PDFAnsicht: UIViewRepresentable {
         var tippen: () -> Void = {}
         weak var flaeche: ZeichenFlaeche?
         private var beobachter: NSObjectProtocol?
+        private var skalierung: NSObjectProtocol?
+        private let wache = SchaerfeWache()
 
         func verbinde(_ v: PDFView, seiteGeaendert: @escaping (Int, Bool) -> Void) {
-            beobachter = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: v, queue: .main) { [weak v] _ in
+            beobachter = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: v, queue: .main) { [weak v, weak self] _ in
                 guard let v, let p = v.currentPage, let d = v.document else { return }
+                Protokoll.notiere("PDF Seite \(d.index(for: p) + 1)")
                 seiteGeaendert(d.index(for: p), v.displayMode == .twoUp)
+                (v as? BlattPDFView)?.raender()
+                self?.wache.beobachte(v, "Seite \(d.index(for: p) + 1)")
+            }
+            skalierung = NotificationCenter.default.addObserver(forName: .PDFViewScaleChanged, object: v, queue: .main) { [weak v, weak self] _ in
+                guard let v else { return }
+                (v as? BlattPDFView)?.raender()
+                self?.wache.beobachte(v, "Zoom")
             }
         }
 
         @objc func getippt() { tippen() }
 
-        deinit { if let beobachter { NotificationCenter.default.removeObserver(beobachter) } }
+        deinit { [beobachter, skalierung].compactMap { $0 }.forEach { NotificationCenter.default.removeObserver($0) } }
+    }
+}
+
+/// Misst fürs Protokoll, wann PDFKit nach Zoom oder Blättern fertig gezeichnet hat: Es zeigt zuerst ein grobes Bild
+/// und tauscht es später gegen das scharfe. Verglichen wird ein kleines Bild der Ansicht, bis es sich nicht mehr ändert.
+final class SchaerfeWache {
+    private var aufgabe: Task<Void, Never>?
+
+    func beobachte(_ v: PDFView, _ anlass: String) {
+        aufgabe?.cancel()
+        aufgabe = Task { @MainActor [weak v] in
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            let beginn = Date()
+            var letztes: Data?, stand = "", geaendert = 0
+            for pause in [0, 500, 500, 1000, 2000, 4000, 8000, 14000] {
+                guard (try? await Task.sleep(for: .milliseconds(pause))) != nil, let v, v.window != nil, !v.isHidden else { return }
+                let lage = Self.lage(v)
+                // Verschoben: Der Vergleich gilt nicht mehr
+                if !stand.isEmpty, lage != stand { return }
+                stand = lage
+                let bild = Self.bild(v)
+                if let letztes, bild != letztes { geaendert = Int(Date().timeIntervalSince(beginn) * 1000) + 300 }
+                letztes = bild
+            }
+            Protokoll.notiere("PDF \(anlass): \(stand), Bild zuletzt geändert nach \(geaendert) ms, Wärme \(ProcessInfo.processInfo.thermalState.rawValue), Stromsparen \(ProcessInfo.processInfo.isLowPowerModeEnabled)")
+        }
+    }
+
+    @MainActor private static func lage(_ v: PDFView) -> String {
+        guard let p = v.currentPage else { return "–" }
+        let r = v.convert(p.bounds(for: v.displayBox), from: p).integral, b = v.bounds
+        return String(format: "Zoom %.2f, Seite %.0f,%.0f %.0fx%.0f in %.0fx%.0f", v.scaleFactor / max(v.minScaleFactor, 0.001),
+                      r.minX, r.minY, r.width, r.height, b.width, b.height)
+    }
+
+    @MainActor private static func bild(_ v: UIView) -> Data? {
+        let mitte = CGRect(x: v.bounds.midX - 100, y: v.bounds.midY - 100, width: 200, height: 200)
+        return UIGraphicsImageRenderer(bounds: mitte).image { _ in v.drawHierarchy(in: v.bounds, afterScreenUpdates: false) }.pngData()
     }
 }

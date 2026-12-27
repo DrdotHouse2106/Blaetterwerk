@@ -2051,6 +2051,66 @@
           }
         }
       }
+    },
+    "Protokoll an meinen Server senden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send log to my server"
+          }
+        }
+      }
+    },
+    "Protokoll teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share log"
+          }
+        }
+      }
+    },
+    "Protokoll leeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear log"
+          }
+        }
+      }
+    },
+    "Protokoll geleert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log cleared"
+          }
+        }
+      }
+    },
+    "Fehlersuche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troubleshooting"
+          }
+        }
+      }
+    },
+    "Die App merkt sich, was sie wann geladen hat, wie lange es dauerte und welche Fehler auftraten. Adressen, Schlüssel, Titel und Suchtexte stehen nicht darin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app records what it loaded and when, how long it took, and which errors occurred. It does not record addresses, keys, titles or search terms."
+          }
+        }
+      }
     }
   }
 }

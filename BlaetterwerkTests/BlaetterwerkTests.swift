@@ -1,5 +1,6 @@
 import XCTest
 import PDFKit
+import SwiftUI
 import WebKit
 @testable import Blaetterwerk
 
@@ -195,6 +196,46 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(v.minScaleFactor, v.scaleFactorForSizeToFit, accuracy: 0.01)
     }
 
+    /// Zeitungen haben oft einen Beschnittrahmen, der kleiner als die Seite ist. Gezoomt muss jede Ecke frei erreichbar sein.
+    @MainActor func testPDFEckenErreichbar() async throws {
+        let voll = CGRect(x: 0, y: 0, width: 825, height: 1189)
+        let daten = UIGraphicsPDFRenderer(bounds: voll).pdfData { c in for _ in 0..<3 { c.beginPage(); "x".draw(at: .zero) } }
+        let roh = try XCTUnwrap(PDFDocument(data: daten))
+        for i in 0..<3 { roh.page(at: i)?.setBounds(CGRect(x: i % 2 == 0 ? 0 : 55, y: 56, width: 770, height: 1093), for: .cropBox) }
+        let doc = try XCTUnwrap(roh.dataRepresentation().flatMap { PDFDocument(data: $0) })
+        let szene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let fenster = UIWindow(windowScene: szene)
+        fenster.rootViewController = UIHostingController(rootView: PDFAnsicht(dokument: doc, quer: false, rtl: false, start: 1,
+            ziel: .constant(nil), notizen: nil, schreibmodus: false, seiteGeaendert: { _, _ in }, tippen: {}).ignoresSafeArea())
+        fenster.makeKeyAndVisible()
+        defer { fenster.isHidden = true }
+        try await Task.sleep(for: .seconds(1))
+        func finde(_ v: UIView) -> BlattPDFView? { (v as? BlattPDFView) ?? v.subviews.lazy.compactMap { finde($0) }.first }
+        let v = try XCTUnwrap(finde(fenster))
+        for faktor in [2.5, 5.0] {
+            v.scaleFactor = v.minScaleFactor * faktor
+            try await Task.sleep(for: .milliseconds(700))
+            let seite = try XCTUnwrap(v.currentPage)
+            let s = try XCTUnwrap(BlattPDFView.rollbereiche(v).first {
+                $0.maximumZoomScale > $0.minimumZoomScale && abs($0.convert($0.bounds, to: v).minX) < 1
+            })
+            let i = s.adjustedContentInset
+            s.setContentOffset(CGPoint(x: s.contentSize.width + i.right - s.bounds.width, y: s.contentSize.height + i.bottom - s.bounds.height), animated: false)
+            try await Task.sleep(for: .milliseconds(300))
+            var r = v.convert(seite.bounds(for: v.displayBox), from: seite)
+            XCTAssertLessThanOrEqual(r.maxX, v.bounds.maxX - 10, "rechts, Zoom \(faktor)")
+            XCTAssertLessThanOrEqual(r.maxY, v.bounds.maxY - v.safeAreaInsets.bottom - 10, "unten, Zoom \(faktor)")
+            s.setContentOffset(CGPoint(x: -s.adjustedContentInset.left, y: -s.adjustedContentInset.top), animated: false)
+            try await Task.sleep(for: .milliseconds(300))
+            r = v.convert(seite.bounds(for: v.displayBox), from: seite)
+            XCTAssertGreaterThanOrEqual(r.minX, 10, "links, Zoom \(faktor)")
+            XCTAssertGreaterThanOrEqual(r.minY, v.safeAreaInsets.top + 10, "oben, Zoom \(faktor)")
+        }
+        v.scaleFactor = v.minScaleFactor
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertTrue(BlattPDFView.rollbereiche(v).filter { $0.maximumZoomScale > $0.minimumZoomScale }.allSatisfy { $0.contentInset == .zero })
+    }
+
     func testAusgetauschtesPDFWirdNeuGeladen() {
         XCTAssertTrue(PDFZwischenspeicher.aktuell(seiten: 116, server: 116))
         XCTAssertFalse(PDFZwischenspeicher.aktuell(seiten: 232, server: 116))
@@ -239,6 +280,24 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(BuchKatalog.band("Burg 12")?.nummer, 12)
         XCTAssertEqual(BuchKatalog.band("Burg, Vol. 3 (light novel)")?.reihe, "burg (light novel)")
         XCTAssertNil(BuchKatalog.band("Ein Einzelband"))
+    }
+
+    func testProtokoll() throws {
+        let datei = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/p.txt")
+        defer { try? FileManager.default.removeItem(at: datei.deletingLastPathComponent()) }
+        let p = Protokoll(datei: datei)
+        p.schreibe("eins\nzwei")
+        p.schreibe("drei")
+        XCTAssertEqual(p.ungesendet().map { String($0.dropFirst(24)) }, ["eins zwei", "drei"])
+        p.gesendet(1)
+        XCTAssertEqual(p.ungesendet().count, 1)
+        for i in 0..<Protokoll.grenze { p.schreibe("\(i)") }
+        XCTAssertLessThanOrEqual(p.ungesendet(hoechstens: .max).count, Protokoll.grenze)
+        XCTAssertEqual(Protokoll(datei: datei).ungesendet().count, 0)   // Altes nach Neustart nicht noch einmal senden
+        let e = URLError(.timedOut, userInfo: [NSURLErrorFailingURLStringErrorKey: "http://geheim.example"])
+        XCTAssertFalse(Protokoll.kurz(e).contains("geheim"))
+        p.leeren()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: datei.path))
     }
 
     func testMangaAntwort() throws {

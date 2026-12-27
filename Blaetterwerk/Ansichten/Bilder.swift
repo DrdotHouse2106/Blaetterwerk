@@ -24,13 +24,22 @@ final class BildLader: @unchecked Sendable {
             if let t = laufend[k] { return t }
             let neu = Task.detached(priority: .userInitiated) { [weak self] () -> UIImage? in
                 guard let self else { return nil }
+                let beginn = Date()
                 let daten: Data?
                 if url.isFileURL {
                     daten = try? Data(contentsOf: url)
                 } else {
-                    daten = try? await KavitaClient.sitzung.data(from: url).0
+                    do { daten = try await KavitaClient.sitzung.data(from: url).0 } catch {
+                        daten = nil
+                        Protokoll.notiere("Bild fehlt nach \(Protokoll.ms(seit: beginn)), \(Protokoll.kurz(error))")
+                    }
                 }
-                guard let daten, let b = Self.verkleinert(daten, breite: breite) else { return nil }
+                let geladen = Date()
+                guard let daten else { return nil }
+                guard let b = Self.verkleinert(daten, breite: breite) else { Protokoll.notiere("Bild unlesbar, \(daten.count) Byte"); return nil }
+                if Date().timeIntervalSince(beginn) > 1 {
+                    Protokoll.notiere("Bild langsam: \(daten.count / 1024) KB in \(Int(geladen.timeIntervalSince(beginn) * 1000)) ms geladen, in \(Protokoll.ms(seit: geladen)) entpackt")
+                }
                 self.cache.setObject(b, forKey: k as NSString, cost: Int(b.size.width * b.size.height * b.scale * b.scale * 4))
                 return b
             }

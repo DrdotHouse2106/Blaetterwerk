@@ -44,7 +44,7 @@ struct LeserAnsicht: View {
             wartetLange = true
         }
         .task { await z.laden(bibliotheken: app.bibliotheken) }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; z.abschliessen() }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; z.abschliessen(); Protokoll.notiere("Leser zu"); Task { await Protokoll.senden() } }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
     }
 

@@ -14,6 +14,7 @@ struct BlaetterwerkApp: App {
                 .onChange(of: phase) { _, neu in
                     // Privates nicht offen liegen lassen, auch keinen geöffneten Leser
                     if neu == .background && zustand.privatOffen { zustand.privatSperren() }
+                    if neu == .background { Task { await Protokoll.senden() } }
                     if neu == .active { Task { await Lesestandspeicher.shared.nachtragen() } }
                 }
         }
