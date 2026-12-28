@@ -206,7 +206,7 @@ final class BlaetterwerkTests: XCTestCase {
         let szene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let fenster = UIWindow(windowScene: szene)
         fenster.rootViewController = UIHostingController(rootView: PDFAnsicht(dokument: doc, quer: false, rtl: false, start: 1,
-            ziel: .constant(nil), notizen: nil, schreibmodus: false, seiteGeaendert: { _, _ in }, tippen: {}).ignoresSafeArea())
+            ziel: .constant(nil), seiteGeaendert: { _, _ in }, tippen: {}).ignoresSafeArea())
         fenster.makeKeyAndVisible()
         defer { fenster.isHidden = true }
         try await Task.sleep(for: .seconds(1))

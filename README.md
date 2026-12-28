@@ -19,7 +19,6 @@ Native iPhone-App (SwiftUI) für den eigenen [Kavita](https://www.kavitareader.c
   - **Manga:** seitenweise von rechts nach links, im Querformat Doppelseiten.
   - **Comic/Magazin:** seitenweise von links nach rechts, Doppelseiten, Zoom (Pinch oder Doppeltippen).
   - **PDF:** mit PDFKit, Zoom, Doppelseite im Querformat, Inhaltsverzeichnis (wenn vorhanden).
-  - **Ausfüllen (PDF):** Kreuzworträtsel, Sudokus usw. direkt im Heft lösen, mit Stift (Finger oder Apple Pencil), Radierer, Tastatur (auf ein Kästchen tippen und Buchstaben oder Zahl eingeben), drei Farben und Rückgängig. Die Eintragungen werden pro Heft auf dem Gerät gespeichert, auch offline. Kavita kann Notizen in PDFs nicht speichern, deshalb gibt es keinen Abgleich mit dem Web oder anderen Geräten. Tipp: erst auf das Rätsel zoomen, dann „Ausfüllen“ wählen.
   - **EPUB:** Schrift, Größe, Zeilenabstand, Hell/Sepia/Dunkel, Inhaltsverzeichnis.
   - Die Leisten sind ausgeblendet. Tippen in die Mitte blendet sie ein, Tippen links oder rechts blättert.
 - **Lesestand** wird in beide Richtungen mit Kavita abgeglichen: Die App startet dort, wo das Web aufgehört hat, und umgekehrt.

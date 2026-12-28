@@ -32,16 +32,6 @@
         }
       }
     },
-    "Abbrechen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        }
-      }
-    },
     "Abgelehnt": {
       "localizations": {
         "en": {
@@ -272,16 +262,6 @@
         }
       }
     },
-    "Ausfüllen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fill in"
-          }
-        }
-      }
-    },
     "Ausgaben": {
       "localizations": {
         "en": {
@@ -462,16 +442,6 @@
         }
       }
     },
-    "Buchstabe oder Zahl": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letter or number"
-          }
-        }
-      }
-    },
     "Bände": {
       "localizations": {
         "en": {
@@ -648,16 +618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
-          }
-        }
-      }
-    },
-    "Eintragen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter"
           }
         }
       }
@@ -1042,16 +1002,6 @@
         }
       }
     },
-    "Leer lassen und übernehmen löscht den Eintrag.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave empty and apply to delete the entry."
-          }
-        }
-      }
-    },
     "Lesen": {
       "localizations": {
         "en": {
@@ -1432,16 +1382,6 @@
         }
       }
     },
-    "Radierer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eraser"
-          }
-        }
-      }
-    },
     "Reihe folgen": {
       "localizations": {
         "en": {
@@ -1458,16 +1398,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search series"
-          }
-        }
-      }
-    },
-    "Rückgängig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Undo"
           }
         }
       }
@@ -1622,16 +1552,6 @@
         }
       }
     },
-    "Stift": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pen"
-          }
-        }
-      }
-    },
     "Suche": {
       "localizations": {
         "en": {
@@ -1658,16 +1578,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search not available"
-          }
-        }
-      }
-    },
-    "Tastatur": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keyboard"
           }
         }
       }
@@ -1798,16 +1708,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "About"
-          }
-        }
-      }
-    },
-    "Übernehmen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apply"
           }
         }
       }
