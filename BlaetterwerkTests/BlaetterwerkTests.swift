@@ -20,6 +20,17 @@ final class BlaetterwerkTests: XCTestCase {
         XCTAssertEqual(e(false, true, false, true), true)
     }
 
+    /// Gerät aus 0.5 (Stand, kein Merker): Nach einem 401 darf es nicht wieder als Altinstallation gelten.
+    func testNach401KeineAltinstallation() throws {
+        let name = "test.mitteilungen"
+        let ablage = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { ablage.removePersistentDomain(forName: name) }
+        ablage.set("alt", forKey: "mitteilungen.stand")
+        Mitteilungen.standVergessen(ablage)
+        XCTAssertNil(ablage.string(forKey: "mitteilungen.stand"))
+        XCTAssertTrue(ablage.bool(forKey: "mitteilungen.uebernommen"))
+    }
+
     func testAdresseWirdNormalisiert() {
         XCTAssertEqual(KavitaClient.adresse(aus: " kavita.example.org/ ")?.absoluteString, "https://kavita.example.org")
         XCTAssertEqual(KavitaClient.adresse(aus: "http://192.168.1.10:5000")?.absoluteString, "http://192.168.1.10:5000")

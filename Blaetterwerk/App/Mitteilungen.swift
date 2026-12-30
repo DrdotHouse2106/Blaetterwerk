@@ -31,6 +31,8 @@ final class Mitteilungen {
         aktiv = ablage.bool(forKey: "mitteilungen.aktiv")
     }
 
+    /// Gesetzt, sobald die Ausnahme für Installationen von vor 0.5 nicht mehr gilt (BW-4).
+    nonisolated private static let uebernommenName = "mitteilungen.uebernommen"
     private static let geheimnisName = "mitteilungen.geheimnis"
     private var geheimnis: String? {
         get { Schluesselbund.lies(Self.geheimnisName) }
@@ -80,6 +82,7 @@ final class Mitteilungen {
         let stand = "\(konto)|\(token)|\(privat)"
         let alterStand = ablage.string(forKey: "mitteilungen.stand")
         if stand == alterStand {
+            ablage.set(true, forKey: Self.uebernommenName)
             status = String(localized: "Angemeldet als \(ablage.string(forKey: "mitteilungen.benutzer") ?? "?") – neue Ausgaben von Reihen, denen du folgst, werden gemeldet.")
             return
         }
@@ -88,13 +91,13 @@ final class Mitteilungen {
             geheimnisDa: geheimnis != nil,
             kontoGleich: ablage.string(forKey: "mitteilungen.konto") == konto,
             zugestimmt: schluesselErlaubt || einschalten,
-            altinstallation: alterStand == nil && !ablage.bool(forKey: "mitteilungen.uebernommen")) else {
+            altinstallation: alterStand == nil && !ablage.bool(forKey: Self.uebernommenName)) else {
             status = String(localized: "Bitte „Neue Ausgaben melden“ aus- und wieder einschalten, um das Gerät neu anzumelden.")
             return
         }
         einschalten = false
         // Die Ausnahme für Altinstallationen gilt genau einmal, auch wenn diese Anmeldung scheitert
-        if mitSchluessel { ablage.set(true, forKey: "mitteilungen.uebernommen") }
+        if mitSchluessel { ablage.set(true, forKey: Self.uebernommenName) }
         var a = URLRequest(url: basis.appending(path: "blaetterwerk/geraet"))
         a.httpMethod = "POST"
         a.timeoutInterval = 15
@@ -180,6 +183,12 @@ final class Mitteilungen {
 
     private func vergessen() {
         geheimnis = nil
+        Self.standVergessen(ablage)
+    }
+
+    /// Ohne den Merker gälte ein Gerät aus 0.5 nach einem 401 wieder als Altinstallation und schickte den Schlüssel.
+    nonisolated static func standVergessen(_ ablage: UserDefaults) {
+        ablage.set(true, forKey: uebernommenName)
         for k in ["mitteilungen.stand", "mitteilungen.konto", "mitteilungen.benutzer"] { ablage.removeObject(forKey: k) }
     }
 
